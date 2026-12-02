@@ -18,17 +18,25 @@ import static dev.michalrelich.engine.frontend.Piece.PieceType.KING;
 public class Main {
 
     private static final Random random = new Random();
-
+// after precomputing
 //    result of [2, 8, 16, 32, 1, 514]: 28
 //    Elapsed time: 0.0025167 seconds
 //----------------------------------------
 //    result of [2, 8, 16, 32, 1, 514]: 28
 //    Elapsed time: 0.0230699 seconds
 
+// before precomputing
+//    result of [2, 8, 16, 32, 1, 514]: 28
+//    Elapsed time: 49.5545686 seconds
+//----------------------------------------
+//    result of [2, 8, 16, 32, 1, 514]: 28
+//    Elapsed time: 0.0152361 seconds
 
     static void main() {
 //        ThreePieceAlgorithm.fullThreePieceGenerator();
+    }
 
+    public static void lookupMeasure() {
         int[] position = {2, 8, 16, 32, 1, 514};
 
         long start = System.nanoTime();

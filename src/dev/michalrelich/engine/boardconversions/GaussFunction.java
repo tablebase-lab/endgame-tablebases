@@ -1,4 +1,4 @@
-package dev.michalrelich.engine.gaussfunction;
+package dev.michalrelich.engine.boardconversions;
 
 import dev.michalrelich.engine.frontend.Board;
 import dev.michalrelich.engine.frontend.Piece;
