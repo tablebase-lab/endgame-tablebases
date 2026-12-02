@@ -5,7 +5,6 @@ import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 import dev.michalrelich.engine.frontend.Board;
 import dev.michalrelich.engine.frontend.Piece;
 import dev.michalrelich.tablebase.code.Helpers;
-import dev.michalrelich.tablebase.code.three_piece.ThreePieceAlgorithm;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceConstants;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceTablebaseLookup;
 
@@ -27,9 +26,8 @@ public class Main {
 //    Elapsed time: 0.0230699 seconds
 
 
-// bug when commenting out thw algorithm
     static void main() {
-        ThreePieceAlgorithm.fullThreePieceGenerator();
+//        ThreePieceAlgorithm.fullThreePieceGenerator();
 
         int[] position = {2, 8, 16, 32, 1, 514};
 

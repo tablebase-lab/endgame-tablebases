@@ -207,71 +207,24 @@ public class ThreePieceAlgorithm {
     }
 
     public static MappedByteBuffer assignMBB(int pieceInt) {
+        MappedByteBuffer MBB = getMBB(pieceInt);
+
+        if (MBB == null) {
+            KQK_MBB = initializeMBB(1);
+            KRK_MBB = initializeMBB(2);
+            KPK_MBB = initializeMBB(5);
+        }
+
+        MBB = getMBB(pieceInt);
+        return MBB;
+    }
+
+    public static MappedByteBuffer getMBB(int pieceInt) {
         return switch (pieceInt) {
             case 1 -> KQK_MBB;
             case 2 -> KRK_MBB;
             case 5 -> KPK_MBB;
-            default -> {
-                System.out.println("Something went wrong");
-                yield null;
-            }
+            default -> null;
         };
     }
-
-    public static int retrieveIndexByPosition(int pieceInt, int[] position) { // meant for lookups by humans, doesn't use precomputed indices
-        int index = 0;
-        for (int turn = 1; turn <= 2; turn++) {
-            for (int kingTwo = 0; kingTwo <= 63; kingTwo++) {
-                for (int piece = 0; piece <= 63; piece++) {
-                    for (int kingOne = 0; kingOne <= 63; kingOne++) { // king HAS to be here cuz of cached indexes
-                        boolean proceed = pieceInt == 5 ? Helpers.isLeftHalfKingPosition(kingOne) :
-                                Helpers.isEighthKingPosition(kingOne);
-
-                        if (!proceed) continue;
-                        int[] pieces = {turn, 8, kingOne, kingTwo, 1, pieceInt * 100 + piece};
-
-                        if (PositionCheck.checkPosition(pieces)) {
-                            if (Arrays.equals(pieces, position)) return index;
-
-                            index++;
-                        }
-                    }
-                }
-            }
-        }
-
-        return -1;
-    }
-
-    public static int retrieveResultByPosition(int pieceInt, int[] position) {
-        int index = ThreePieceAlgorithm.retrieveIndexByPosition(pieceInt, position);
-        System.out.println(index);
-        return ThreePieceAlgorithm.retrieveResultByIndex(index, pieceInt, ThreePieceAlgorithm.initializeMBB(pieceInt));
-    }
-
-    // todo: method is outdated
-
-    public static int[] retrievePositionByIndexOld(int pieceInt, int index) {
-        int count = 0;
-        for (int turn = 1; turn <= 2; turn++) {
-            for (int kingOne = 0; kingOne <= 63; kingOne++) {
-                boolean proceed = pieceInt == 5 ? Helpers.isLeftHalfKingPosition(kingOne) :
-                        Helpers.isEighthKingPosition(kingOne);
-
-                if (!proceed) continue;
-
-                for (int kingTwo = 0; kingTwo <= 63; kingTwo++) {
-                    for (int piece = 0; piece <= 63; piece++) {
-                        int[] arr = {turn, 8, kingOne, kingTwo, 1, pieceInt * 100 + piece};
-                        if (count == index) return arr;
-                        if (PositionCheck.checkPosition(arr)) count++;
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-
 }
