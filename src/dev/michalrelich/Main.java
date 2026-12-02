@@ -7,7 +7,9 @@ import dev.michalrelich.engine.frontend.Piece;
 import dev.michalrelich.tablebase.code.Helpers;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceAlgorithm;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceConstants;
+import dev.michalrelich.tablebase.code.three_piece.ThreePieceTablebaseLookup;
 
+import java.util.Arrays;
 import java.util.Random;
 
 import static dev.michalrelich.engine.frontend.Piece.PieceColor.BLACK;
@@ -18,8 +20,38 @@ public class Main {
 
     private static final Random random = new Random();
 
+//    result of [2, 8, 16, 32, 1, 514]: 28
+//    Elapsed time: 0.0025167 seconds
+//----------------------------------------
+//    result of [2, 8, 16, 32, 1, 514]: 28
+//    Elapsed time: 0.0230699 seconds
+
+
+// bug when commenting out thw algorithm
     static void main() {
         ThreePieceAlgorithm.fullThreePieceGenerator();
+
+        int[] position = {2, 8, 16, 32, 1, 514};
+
+        long start = System.nanoTime();
+        int result = ThreePieceTablebaseLookup.retrieveResultByPosition(position, 5, true);
+        System.out.println("result of " + Arrays.toString(position) + ": " + result);
+        long end = System.nanoTime();
+
+        double seconds = (end - start) / 1_000_000_000.0;
+
+        System.out.println("Elapsed time: " + seconds + " seconds");
+
+        System.out.println("-".repeat(40));
+
+        long startTwo = System.nanoTime();
+        int resultTwo = ThreePieceTablebaseLookup.retrieveResultByPosition(position, 5, false);
+        System.out.println("result of " + Arrays.toString(position) + ": " + resultTwo);
+        long endTwo = System.nanoTime();
+
+        double secondsTwo = (endTwo - startTwo) / 1_000_000_000.0;
+
+        System.out.println("Elapsed time: " + secondsTwo + " seconds");
     }
 
     // will probably take some time as it is, like a few days

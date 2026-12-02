@@ -5,6 +5,7 @@ import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 import dev.michalrelich.tablebase.code.Helpers;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public class ThreePieceTablebaseLookup {
 
@@ -60,6 +61,7 @@ public class ThreePieceTablebaseLookup {
 
     public static int retrieveResultByPosition(int[] position, int pieceInt, boolean usePreComputedIndices) {
         int index = usePreComputedIndices ? retrievePrecomputedIndexByPosition(position, pieceInt) : retrieveIndexByPosition(position, pieceInt);
-        return ThreePieceAlgorithm.retrieveResultByIndex(index, pieceInt, ThreePieceAlgorithm.assignMBB(pieceInt));
+        return ThreePieceAlgorithm.retrieveResultByIndex(index, pieceInt,
+                Objects.requireNonNull(ThreePieceAlgorithm.assignMBB(pieceInt)));
     }
 }
