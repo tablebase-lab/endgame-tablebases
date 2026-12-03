@@ -13,6 +13,8 @@ public class Constants {
     public static final int BLACK_KING_INDEX = 3;
     public static final int DELIMITER_INDEX = 4;
     public static final int LEAST_POSSIBLE_ARRAY_SIZE = 5;
+    public static final int MOST_POSSIBLE_ARRAY_SIZE_FIVE_PIECE = 8; // ex. [1, 8, 12, 28, 3, 103, 202, 105]
+
 
     // gauss number location constants, counts the end as not included! (exclusive)
     public static final int TURN_BEGIN = 0;

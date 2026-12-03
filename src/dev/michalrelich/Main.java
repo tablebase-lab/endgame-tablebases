@@ -2,6 +2,7 @@ package dev.michalrelich;
 
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
+import dev.michalrelich.engine.boardconversions.FENConversion;
 import dev.michalrelich.engine.frontend.Board;
 import dev.michalrelich.engine.frontend.Piece;
 import dev.michalrelich.tablebase.code.Helpers;
@@ -16,6 +17,8 @@ import static dev.michalrelich.engine.frontend.Piece.PieceColor.WHITE;
 import static dev.michalrelich.engine.frontend.Piece.PieceType.KING;
 
 public class Main {
+
+    // note for me: the int array's pieces are not sorted in fen conversion
 
     private static final Random random = new Random();
 // after precomputing
@@ -34,6 +37,8 @@ public class Main {
 
     static void main() {
 //        ThreePieceAlgorithm.fullThreePieceGenerator();
+        int[] arr = FENConversion.toIntArr("8/8/8/k7/5pP1/K7/8/3R4 b - g3 0 1");
+        System.out.println(Arrays.toString(arr));
     }
 
     public static void lookupMeasure() {
