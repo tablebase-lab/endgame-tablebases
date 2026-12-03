@@ -109,4 +109,15 @@ public class FENConversion {
 
         return position;
     }
+
+    public static String toFEN(int[] position) {
+
+        for (int i = 0; i < position.length; i++) {
+            if (Constants.skipNonPositionIndex(i)) continue;
+
+
+        }
+
+        return null;
+    }
 }
