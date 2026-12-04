@@ -1,5 +1,8 @@
 package dev.michalrelich;
 
+import JCB.api.ChessGame;
+import JCB.api.GaviotaAnalyzer;
+import JCB.api.gaviota.GaviotaTablebase;
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 import dev.michalrelich.engine.boardconversions.FENConversion;
@@ -9,6 +12,7 @@ import dev.michalrelich.tablebase.code.Helpers;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceConstants;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceTablebaseLookup;
 
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -17,6 +21,7 @@ import static dev.michalrelich.engine.frontend.Piece.PieceColor.WHITE;
 import static dev.michalrelich.engine.frontend.Piece.PieceType.KING;
 
 public class Main {
+    // TRANSFER JCB?
 
     // note for me: the int array's pieces are not sorted in fen conversion
 
@@ -41,6 +46,15 @@ public class Main {
         System.out.println(Arrays.toString(arr));
         System.out.println(FENConversion.toFEN(arr));
 //        System.out.println(Arrays.toString(arr));
+
+        GaviotaTablebase tb =
+                new GaviotaTablebase(Path.of("gaviota"));
+
+        ChessGame game =
+                ChessGame.fromFEN("8/8/8/8/k7/K7/6P1/8 b - - 0 1");
+
+        System.out.println("WDL: " +
+                GaviotaAnalyzer.probeWdl(game, tb));
     }
 
     public static void lookupMeasure() {

@@ -38,3 +38,9 @@ tmp/
 *~
 .ninja_deps
 .ninja_log
+
+# IntelliJ build output
+out/
+
+# External verification library
+!libs/JCB.jar

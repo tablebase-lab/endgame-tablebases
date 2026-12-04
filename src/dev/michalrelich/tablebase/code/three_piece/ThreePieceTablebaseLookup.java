@@ -60,7 +60,11 @@ public class ThreePieceTablebaseLookup {
     }
 
     public static int retrieveResultByPosition(int[] position, int pieceInt, boolean usePreComputedIndices) {
-        int index = usePreComputedIndices ? retrievePrecomputedIndexByPosition(position, pieceInt) : retrieveIndexByPosition(position, pieceInt);
+        int[] flipped = Helpers.flipPos(position, pieceInt == 5);
+
+        int index = usePreComputedIndices ? retrievePrecomputedIndexByPosition(flipped, pieceInt)
+                : retrieveIndexByPosition(flipped, pieceInt);
+
         return ThreePieceAlgorithm.retrieveResultByIndex(index, pieceInt,
                 Objects.requireNonNull(ThreePieceAlgorithm.assignMBB(pieceInt)));
     }
