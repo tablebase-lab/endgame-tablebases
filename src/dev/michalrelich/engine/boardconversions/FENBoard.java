@@ -10,9 +10,19 @@ public class FENBoard {
     public static class FENPiece implements Comparable<FENPiece> {
 
         private final int positionWithPieceInt;
+        private final boolean isWhite;
 
-        public FENPiece(int positionWithPieceInt) {
+        public FENPiece(int positionWithPieceInt, boolean isWhite) {
             this.positionWithPieceInt = positionWithPieceInt;
+            this.isWhite = isWhite;
+        }
+
+        public int getPositionWithPieceInt() {
+            return positionWithPieceInt;
+        }
+
+        public boolean isWhite() {
+            return isWhite;
         }
 
         @Override
@@ -28,4 +38,7 @@ public class FENBoard {
                 .add(piece);
     }
 
+    public Map<Integer, NavigableSet<FENPiece>> getFENboard() {
+        return FENboard;
+    }
 }

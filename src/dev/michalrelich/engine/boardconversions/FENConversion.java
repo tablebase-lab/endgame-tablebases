@@ -2,6 +2,8 @@ package dev.michalrelich.engine.boardconversions;
 
 import dev.michalrelich.engine.backend.Constants;
 
+import java.util.NavigableSet;
+
 import static dev.michalrelich.engine.backend.Constants.*;
 
 public class FENConversion {
@@ -112,12 +114,84 @@ public class FENConversion {
 
     public static String toFEN(int[] position) {
 
+        FENBoard board = new FENBoard();
+
         for (int i = 0; i < position.length; i++) {
             if (Constants.skipNonPositionIndex(i)) continue;
+            boolean isWhite = i <= DELIMITER_INDEX + position[DELIMITER_INDEX];
+            if (i == 2) isWhite = true;
+            else if (i == 3) isWhite = false;
 
-
+            int positionWithPieceInt = position[i];
+            board.addToFENBoard((positionWithPieceInt % 100) / BOARD_LENGTH,
+                    new FENBoard.FENPiece(positionWithPieceInt, isWhite));
         }
 
-        return null;
+        StringBuilder FEN = new StringBuilder();
+
+        for (int i = BOARD_LENGTH - 1; i >= 0; i--) {
+            String s = toRowString(board.getFENboard().get(i));
+            FEN.append(s);
+            if (i != 0) FEN.append("/");
+        }
+
+
+        return FEN.toString();
+    }
+
+    public static String toRowString(NavigableSet<FENBoard.FENPiece> set) {
+        if (set == null || set.isEmpty()) return "8";
+
+        StringBuilder rowString = new StringBuilder();
+
+        int lastUsedIndex = 0;
+        int firstPos = set.getFirst().getPositionWithPieceInt() % 100;
+        if (firstPos % BOARD_LENGTH != 0) {
+            rowString.append((firstPos % 100) % 8); // for example 234 gets a 2
+        } else {
+            lastUsedIndex--;
+        }
+
+        int lastPos = set.getLast().getPositionWithPieceInt() % 100;
+        if (lastPos % BOARD_LENGTH != BOARD_LENGTH - 1) rowString.append((BOARD_LENGTH) - (lastPos % 100) % 8 - 1); // for example 234 gets a 5
+
+        int lastUsedPos = 0;
+        boolean firstPiece = true;
+        for (FENBoard.FENPiece piece : set) {
+            lastUsedIndex++;
+
+            int fullPos = piece.getPositionWithPieceInt();
+            boolean isWhite = piece.isWhite();
+            String letter = switch (fullPos / 100) {
+                case 0 -> "K";
+                case 1 -> "Q";
+                case 2 -> "R";
+                case 3 -> "B";
+                case 4 -> "N";
+                case 5 -> "P";
+                default -> null;
+            };
+            letter = isWhite ? letter : letter.toLowerCase();
+
+            if (firstPiece) {
+                rowString.insert(lastUsedIndex, letter);
+                lastUsedPos = (fullPos % 100) % BOARD_LENGTH;
+                firstPiece = false;
+                continue;
+            }
+
+            int pos = (fullPos % 100) % BOARD_LENGTH;
+            int between = pos - lastUsedPos - 1;
+            if (between != 0) {
+                rowString.append(between);
+                lastUsedIndex++;
+            }
+
+            rowString.insert(lastUsedIndex, letter);
+
+            lastUsedPos = pos;
+        }
+
+        return rowString.toString();
     }
 }

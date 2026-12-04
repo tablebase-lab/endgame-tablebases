@@ -37,8 +37,10 @@ public class Main {
 
     static void main() {
 //        ThreePieceAlgorithm.fullThreePieceGenerator();
-        int[] arr = FENConversion.toIntArr("8/8/8/k7/5pP1/K7/8/3R4 b - g3 0 1");
+        int[] arr = FENConversion.toIntArr("8/8/8/k7/5pR1/K7/8/3P4 b - g3 0 1"); // en passant not done yet
         System.out.println(Arrays.toString(arr));
+        System.out.println(FENConversion.toFEN(arr));
+//        System.out.println(Arrays.toString(arr));
     }
 
     public static void lookupMeasure() {
