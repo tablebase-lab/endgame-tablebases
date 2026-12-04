@@ -1,0 +1,3 @@
+# Treat tablebase data as binary
+*.bin binary
+*.cp4 binary
