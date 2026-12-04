@@ -28,7 +28,7 @@ public class Main {
 
     static void main() {
 //        ThreePieceAlgorithm.fullThreePieceGenerator();
-        int[] arr = FENConversion.toIntArr("8/4K3/8/3pP3/8/8/8/7k w - d6 0 4");
+        int[] arr = FENConversion.toIntArr("8/8/8/8/3pP3/8/8/R3K2k w KQsk - 0 1");
         System.out.println(Arrays.toString(arr));
         System.out.println(FENConversion.toFEN(arr));
 //        System.out.println(Arrays.toString(arr));

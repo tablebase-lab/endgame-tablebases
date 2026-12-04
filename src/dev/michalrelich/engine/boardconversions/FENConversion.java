@@ -10,10 +10,19 @@ import static dev.michalrelich.engine.backend.Constants.*;
 public class FENConversion {
 
     // doesn't have validation
-    // built for up to 5 piece endgames for EGTBs -> doesn't work with castling info and half moves / full moves
-    // (the inputted  FEN should NOT have them)
+    // built for up to 5 piece endgames for EGTBs -> doesn't work with castling info and half moves / full moves (they are ignored)
+    // (the inputted FEN should NOT have them)
 
     public static int[] toIntArr(String FEN) {
+        String[] split = FEN.split(" ");
+        split[2] = "-";
+
+        FEN = "";
+        for (int i = 0; i < split.length; i++) {
+            FEN = FEN + split[i] + " ";
+        }
+        FEN = FEN.stripTrailing();
+
         int[] position = new int[MOST_POSSIBLE_ARRAY_SIZE_FIVE_PIECE];
         int[] whitePieces = new int[MAX_NON_KING_PIECES];
         int[] blackPieces = new int[MAX_NON_KING_PIECES];
@@ -99,11 +108,10 @@ public class FENConversion {
             position[EN_PASSANT_INDEX] = 8;
         }
 
-        if (whiteIndex + blackIndex < MAX_NON_KING_PIECES) {
+        if (whiteIndex + blackIndex < MAX_NON_KING_PIECES) { // return array with trailing 0 indices
             int newSize = DELIMITER_INDEX + whiteIndex + blackIndex + 1;
-            int[] newArr = Arrays.copyOf(position, newSize);
 
-            return newArr;
+            return Arrays.copyOf(position, newSize);
         }
 
         return position;
@@ -132,6 +140,19 @@ public class FENConversion {
             if (i != 0) FEN.append("/");
         }
 
+        String turn = position[TURN_INDEX] == 1 ? " w - " : " b - ";
+        FEN.append(turn);
+
+        int enPassantRow = position[EN_PASSANT_INDEX];
+        if (enPassantRow== 8) {
+            FEN.append("-");
+        } else {
+            char rowChar = (char) ('a' + enPassantRow);
+            String enPassantString = position[TURN_INDEX] == 1 ? rowChar + "6" : rowChar + "3";
+            FEN.append(enPassantString);
+        }
+
+        FEN.append( " 0 1");
 
         return FEN.toString();
     }
