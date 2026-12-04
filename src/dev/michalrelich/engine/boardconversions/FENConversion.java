@@ -4,6 +4,7 @@ import dev.michalrelich.engine.backend.Constants;
 
 import java.util.Arrays;
 import java.util.NavigableSet;
+import java.util.Objects;
 
 import static dev.michalrelich.engine.backend.Constants.*;
 
@@ -14,14 +15,17 @@ public class FENConversion {
     // (the inputted FEN should NOT have them)
 
     public static int[] toIntArr(String FEN) {
-        String[] split = FEN.split(" ");
-        split[2] = "-";
 
-        FEN = "";
-        for (int i = 0; i < split.length; i++) {
-            FEN = FEN + split[i] + " ";
+        String[] split = FEN.split(" ");
+        if (!Objects.equals(split[2], "-")) {
+            split[2] = "-";
+
+            FEN = "";
+            for (String s : split) {
+                FEN = FEN + s + " ";
+            }
+            FEN = FEN.stripTrailing();
         }
-        FEN = FEN.stripTrailing();
 
         int[] position = new int[MOST_POSSIBLE_ARRAY_SIZE_FIVE_PIECE];
         int[] whitePieces = new int[MAX_NON_KING_PIECES];
@@ -54,7 +58,7 @@ public class FENConversion {
                 continue;
             }
 
-            final boolean addOne = i + 1 < arr.length && arr[i + 1] > 58;
+            final boolean addOne = i + 1 < arr.length;
             switch (index) {
                 case 'K' -> {
                     position[WHITE_KING_INDEX] = offset;
@@ -101,7 +105,7 @@ public class FENConversion {
             position[i + DELIMITER_INDEX + 1 + whiteIndex] = blackPieces[i];
         }
 
-        if (arr[firstSpaceIndex + 5] != ' ') {
+        if (arr[firstSpaceIndex + 5] != '-') {
             int col = arr[firstSpaceIndex + 5] - 97;
             position[EN_PASSANT_INDEX] = col;
         } else {
@@ -201,7 +205,7 @@ public class FENConversion {
             int pos = (fullPos % 100) % BOARD_LENGTH;
             int between = pos - lastUsedPos - 1;
             if (between != 0) {
-                rowString.append(between);
+                rowString.insert(lastUsedIndex, between);
                 lastUsedIndex++;
             }
 

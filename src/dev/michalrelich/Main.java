@@ -1,8 +1,5 @@
 package dev.michalrelich;
 
-import JCB.api.ChessGame;
-import JCB.api.GaviotaAnalyzer;
-import JCB.api.gaviota.GaviotaTablebase;
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 import dev.michalrelich.engine.boardconversions.FENConversion;
@@ -12,7 +9,6 @@ import dev.michalrelich.tablebase.code.Helpers;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceConstants;
 import dev.michalrelich.tablebase.code.three_piece.ThreePieceTablebaseLookup;
 
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -28,18 +24,17 @@ public class Main {
 
     static void main() {
 //        ThreePieceAlgorithm.fullThreePieceGenerator();
-        int[] arr = FENConversion.toIntArr("8/8/8/8/3pP3/8/8/R3K2k w KQsk - 0 1");
-        System.out.println(Arrays.toString(arr));
+
+        int[] arr = FENConversion.toIntArr("8/8/8/8/8/8/8/K6k w - - 0 60");
         System.out.println(FENConversion.toFEN(arr));
-//        System.out.println(Arrays.toString(arr));
 
-        GaviotaTablebase tb =
-                new GaviotaTablebase(Path.of("gaviota"));
-
-        ChessGame game =
-                ChessGame.fromFEN("8/8/8/8/k7/2K5/6P1/8 b - - 0 1");
-
-        System.out.println("WDL: " + GaviotaAnalyzer.probeWdl(game, tb));
+//        GaviotaTablebase tb =
+//                new GaviotaTablebase(Path.of("gaviota"));
+//
+//        ChessGame game =
+//                ChessGame.fromFEN("8/8/8/8/k7/2K5/6P1/8 b - - 0 1");
+//
+//        System.out.println("WDL: " + GaviotaAnalyzer.probeWdl(game, tb));
     }
 
     public static void lookupMeasure() {
