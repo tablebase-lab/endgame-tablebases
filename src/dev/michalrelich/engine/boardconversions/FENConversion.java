@@ -2,6 +2,7 @@ package dev.michalrelich.engine.boardconversions;
 
 import dev.michalrelich.engine.backend.Constants;
 
+import java.util.Arrays;
 import java.util.NavigableSet;
 
 import static dev.michalrelich.engine.backend.Constants.*;
@@ -30,6 +31,8 @@ public class FENConversion {
                 firstSpaceIndex = i;
                 break;
             }
+
+            if (index == '8') continue;
 
             if (index == '/') {
                 start -= Constants.BOARD_LENGTH;
@@ -86,25 +89,19 @@ public class FENConversion {
         }
 
         for (int i = 0; i < blackIndex; i++) {
-            if (i + DELIMITER_INDEX + 1 + whiteIndex >= 8) {
-                System.out.println();
-            }
             position[i + DELIMITER_INDEX + 1 + whiteIndex] = blackPieces[i];
         }
 
-        if (arr[firstSpaceIndex + 4] != ' ') {
-            int col = arr[firstSpaceIndex + 4] - 97;
+        if (arr[firstSpaceIndex + 5] != ' ') {
+            int col = arr[firstSpaceIndex + 5] - 97;
             position[EN_PASSANT_INDEX] = col;
         } else {
             position[EN_PASSANT_INDEX] = 8;
         }
 
         if (whiteIndex + blackIndex < MAX_NON_KING_PIECES) {
-            int newSize = DELIMITER_INDEX + whiteIndex + blackIndex;
-            int[] newArr = new int[newSize];
-            for (int i = 0; i < newSize; i++) {
-                newArr[i] = position[i];
-            }
+            int newSize = DELIMITER_INDEX + whiteIndex + blackIndex + 1;
+            int[] newArr = Arrays.copyOf(position, newSize);
 
             return newArr;
         }

@@ -21,28 +21,14 @@ import static dev.michalrelich.engine.frontend.Piece.PieceColor.WHITE;
 import static dev.michalrelich.engine.frontend.Piece.PieceType.KING;
 
 public class Main {
-    // TRANSFER JCB?
 
     // note for me: the int array's pieces are not sorted in fen conversion
 
     private static final Random random = new Random();
-// after precomputing
-//    result of [2, 8, 16, 32, 1, 514]: 28
-//    Elapsed time: 0.0025167 seconds
-//----------------------------------------
-//    result of [2, 8, 16, 32, 1, 514]: 28
-//    Elapsed time: 0.0230699 seconds
-
-// before precomputing
-//    result of [2, 8, 16, 32, 1, 514]: 28
-//    Elapsed time: 49.5545686 seconds
-//----------------------------------------
-//    result of [2, 8, 16, 32, 1, 514]: 28
-//    Elapsed time: 0.0152361 seconds
 
     static void main() {
 //        ThreePieceAlgorithm.fullThreePieceGenerator();
-        int[] arr = FENConversion.toIntArr("8/8/8/k7/5pR1/K7/8/3P4 b - g3 0 1"); // en passant not done yet
+        int[] arr = FENConversion.toIntArr("8/4K3/8/3pP3/8/8/8/7k w - d6 0 4");
         System.out.println(Arrays.toString(arr));
         System.out.println(FENConversion.toFEN(arr));
 //        System.out.println(Arrays.toString(arr));
@@ -51,10 +37,9 @@ public class Main {
                 new GaviotaTablebase(Path.of("gaviota"));
 
         ChessGame game =
-                ChessGame.fromFEN("8/8/8/8/k7/K7/6P1/8 b - - 0 1");
+                ChessGame.fromFEN("8/8/8/8/k7/2K5/6P1/8 b - - 0 1");
 
-        System.out.println("WDL: " +
-                GaviotaAnalyzer.probeWdl(game, tb));
+        System.out.println("WDL: " + GaviotaAnalyzer.probeWdl(game, tb));
     }
 
     public static void lookupMeasure() {
