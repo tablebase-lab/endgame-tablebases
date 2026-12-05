@@ -1,8 +1,8 @@
-package dev.michalrelich.tablebase.code.three_piece;
+package dev.michalrelich.tablebase.three_piece;
 
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
-import dev.michalrelich.tablebase.code.Helpers;
+import dev.michalrelich.tablebase.shared.Helpers;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -60,6 +60,19 @@ public class ThreePieceTablebaseLookup {
     }
 
     public static int retrieveResultByPosition(int[] position, int pieceInt, boolean usePreComputedIndices) {
+        if (pieceInt == 3 || pieceInt == 4) return 0;
+
+//        if (position[Constants.DELIMITER_INDEX] == 0) {
+//            position[Constants.DELIMITER_INDEX] = 1;
+//            position[Constants.TURN_INDEX] = position[Constants.TURN_INDEX] == 1 ? 2 : 1;
+//
+//            int whiteKingPos = position[Constants.WHITE_KING_INDEX];
+//            position[Constants.WHITE_KING_INDEX] = position[Constants.BLACK_KING_INDEX];
+//            position[Constants.BLACK_KING_INDEX] = whiteKingPos;
+//
+//            Helpers.flipHorizontal(position); // for pawn endgames
+//        }
+
         int[] flipped = Helpers.flipPos(position, pieceInt == 5);
 
         int index = usePreComputedIndices ? retrievePrecomputedIndexByPosition(flipped, pieceInt)

@@ -1,7 +1,7 @@
-package dev.michalrelich.tablebase.code;
+package dev.michalrelich.engine.backend.move;
 
 import dev.michalrelich.engine.backend.Constants;
-import dev.michalrelich.engine.backend.move.Move;
+import dev.michalrelich.tablebase.shared.EGTBConstants;
 
 public class MoveGenerator {
 
@@ -22,8 +22,7 @@ public class MoveGenerator {
                 boolean wrongKingTurn = (isTurnWhite && i == Constants.BLACK_KING_INDEX) ||
                         (!isTurnWhite && i == Constants.WHITE_KING_INDEX);
                 if (wrongKingTurn) continue;
-            }
-            else if (isPieceWhite != isTurnWhite) continue;
+            } else if (isPieceWhite != isTurnWhite) continue;
 
             int fullPiece = pieces[i];
 

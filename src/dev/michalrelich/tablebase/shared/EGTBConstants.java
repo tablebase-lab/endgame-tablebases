@@ -1,4 +1,4 @@
-package dev.michalrelich.tablebase.code;
+package dev.michalrelich.tablebase.shared;
 
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 

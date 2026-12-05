@@ -1,4 +1,4 @@
-package dev.michalrelich.tablebase.code;
+package dev.michalrelich.tablebase.shared;
 
 import java.io.IOException;
 import java.nio.file.Files;

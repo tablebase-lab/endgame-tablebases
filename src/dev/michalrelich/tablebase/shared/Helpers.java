@@ -1,4 +1,4 @@
-package dev.michalrelich.tablebase.code;
+package dev.michalrelich.tablebase.shared;
 
 import dev.michalrelich.engine.backend.Constants;
 
@@ -207,14 +207,5 @@ public class Helpers {
         if (ascendingDiagonal) return  pos / length == pos % length;
 
         return pos / length + pos % length == length - 1;
-    }
-
-    public static String getFileNameThreePiece(int pieceInt) {
-        return switch (pieceInt) {
-            case 1 -> "KQK";
-            case 2 -> "KRK";
-            case 5 -> "KPK";
-            default -> null;
-        };
     }
 }

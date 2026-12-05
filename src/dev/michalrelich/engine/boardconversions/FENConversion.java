@@ -1,6 +1,7 @@
 package dev.michalrelich.engine.boardconversions;
 
 import dev.michalrelich.engine.backend.Constants;
+import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 
 import java.util.Arrays;
 import java.util.NavigableSet;
@@ -124,6 +125,8 @@ public class FENConversion {
     public static String toFEN(int[] position) {
 
         FENBoard board = new FENBoard();
+
+        if (!PositionCheck.piecesOnSameSquareCheck(position)) return null;
 
         for (int i = 0; i < position.length; i++) {
             if (Constants.skipNonPositionIndex(i)) continue;

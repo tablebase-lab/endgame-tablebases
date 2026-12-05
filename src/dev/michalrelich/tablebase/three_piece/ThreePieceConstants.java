@@ -1,7 +1,7 @@
-package dev.michalrelich.tablebase.code.three_piece;
+package dev.michalrelich.tablebase.three_piece;
 
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
-import dev.michalrelich.tablebase.code.Helpers;
+import dev.michalrelich.tablebase.shared.Helpers;
 
 public class ThreePieceConstants {
 
@@ -63,7 +63,6 @@ public class ThreePieceConstants {
 
         int count = 0;
         for (int turn = 1; turn <= 2; turn++) {
-
             for (int kingTwo = 0; kingTwo <= 63; kingTwo++) {
                 for (int piece = 0; piece <= 63; piece++) {
                     for (int kingOne = 0; kingOne <= 63; kingOne++) {
@@ -82,5 +81,14 @@ public class ThreePieceConstants {
         }
 
         return count;
+    }
+
+    public static String getFileNameThreePiece(int pieceInt) {
+        return switch (pieceInt) {
+            case 1 -> "KQK";
+            case 2 -> "KRK";
+            case 5 -> "KPK";
+            default -> null;
+        };
     }
 }

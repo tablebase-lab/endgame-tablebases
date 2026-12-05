@@ -1,10 +1,10 @@
-package dev.michalrelich.tablebase.code.three_piece;
+package dev.michalrelich.tablebase.three_piece;
 
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.helper.Check;
+import dev.michalrelich.engine.backend.move.MoveGenerator;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
-import dev.michalrelich.tablebase.code.Helpers;
-import dev.michalrelich.tablebase.code.MoveGenerator;
+import dev.michalrelich.tablebase.shared.Helpers;
 
 import java.io.IOException;
 import java.nio.MappedByteBuffer;
@@ -80,7 +80,7 @@ public class ThreePieceAlgorithm {
     }
 
     public static boolean searchForSolvedPlies(int mateInXPlies, int[] pieces, int pieceInt, MappedByteBuffer mappedByteBuffer) {
-        int[][] pieceMoves = MoveGenerator.generateMoves(pieces);
+        int[][] pieceMoves = dev.michalrelich.engine.backend.move.MoveGenerator.generateMoves(pieces);
         if (isACheckmateOrStalemate(pieceMoves)) return false;
 
         boolean isEven = mateInXPlies % 2 == 0;
@@ -141,7 +141,7 @@ public class ThreePieceAlgorithm {
     }
 
     public static int retrieveResultByIndex(int index, int pieceInt, MappedByteBuffer mappedByteBuffer) {
-        assert Helpers.getFileNameThreePiece(pieceInt) != null;
+        assert ThreePieceConstants.getFileNameThreePiece(pieceInt) != null;
 
         return mappedByteBuffer.get(index);
     }
@@ -191,7 +191,7 @@ public class ThreePieceAlgorithm {
     }
 
     public static MappedByteBuffer initializeMBB(int pieceInt) {
-        String name = Helpers.getFileNameThreePiece(pieceInt);
+        String name = ThreePieceConstants.getFileNameThreePiece(pieceInt);
         assert name != null;
         Path path = Path.of("data", "three_piece", name, name + ".bin");
 

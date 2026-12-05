@@ -1,6 +1,4 @@
-package dev.michalrelich.tablebase.code.three_piece;
-
-import dev.michalrelich.tablebase.code.Helpers;
+package dev.michalrelich.tablebase.three_piece;
 
 import java.io.BufferedOutputStream;
 import java.io.FileOutputStream;
@@ -10,7 +8,7 @@ public class FileZeroPopulator {
 
     public static void threePiece(int pieceInt) {
 
-        String fileName = Helpers.getFileNameThreePiece(pieceInt);
+        String fileName = ThreePieceConstants.getFileNameThreePiece(pieceInt);
 
         int totalBytes = ThreePieceConstants.KXKPositions(pieceInt);
         int bufferSize = 5*1024; // 5 KiB
