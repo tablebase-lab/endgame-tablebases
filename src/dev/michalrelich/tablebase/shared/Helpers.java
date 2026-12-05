@@ -8,7 +8,17 @@ public class Helpers {
 
     public static final int[] turnIndices = precomputeTurnIndices(); // is correct
 
-    // intended for a loop from 0 to 27
+    public static void flipPositionColors(int[] position) {
+        position[Constants.DELIMITER_INDEX] = 1;
+        position[Constants.TURN_INDEX] = position[Constants.TURN_INDEX] == 1 ? 2 : 1;
+
+        int whiteKingPos = position[Constants.WHITE_KING_INDEX];
+        position[Constants.WHITE_KING_INDEX] = position[Constants.BLACK_KING_INDEX];
+        position[Constants.BLACK_KING_INDEX] = whiteKingPos;
+
+        Helpers.flipVerticalAxis(position); // for pawn endgames
+    }
+
     public static boolean isEighthKingPosition(int pos) {
         return pos <= 3 || (pos >= 9 && pos <= 11) || pos == 18 || pos == 19 || pos == 27;
     }
@@ -37,9 +47,9 @@ public class Helpers {
         boolean failed = false;
         switch (eight) {
             case 1 -> { return pos; }
-            case 4 -> flipVertical(posNew);
+            case 4 -> flipVerticalAxis(posNew);
             case 5 -> {
-                flipVertical(posNew);
+                flipVerticalAxis(posNew);
                 flipHorizontal(posNew);
             }
             case 8 -> flipHorizontal(posNew);
@@ -50,9 +60,9 @@ public class Helpers {
             turnToLeftByOne(posNew);
             switch (eight) { // if 3 we don't do anything more
                 case 2 -> flipHorizontal(posNew);
-                case 6 -> flipVertical(posNew);
+                case 6 -> flipVerticalAxis(posNew);
                 case 7 -> {
-                    flipVertical(posNew);
+                    flipVerticalAxis(posNew);
                     flipHorizontal(posNew);
                 }
             }
@@ -61,7 +71,7 @@ public class Helpers {
         return posNew;
     }
 
-    public static void flipHorizontal(int[] fullPos) {
+    public static void flipHorizontal(int[] fullPos) { // left to right, right to left
         int length = Constants.BOARD_LENGTH;
 
         for (int i = 0; i < fullPos.length; i++) {
@@ -78,7 +88,7 @@ public class Helpers {
         }
     }
 
-    public static int[] flipVertical(int[] fullPos) {
+    public static void flipVerticalAxis(int[] fullPos) { // top to bottom, bottom to top
         int length = Constants.BOARD_LENGTH;
 
         for (int i = 0; i < fullPos.length; i++) {
@@ -93,8 +103,6 @@ public class Helpers {
                 fullPos[i] =  (fullPos[i] / 100 * 100) + pos + length * ((length / 2 - pos / length) * 2 - 1);
             }
         }
-
-        return fullPos;
     }
 
     // CORRECT!

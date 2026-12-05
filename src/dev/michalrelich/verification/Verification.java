@@ -36,47 +36,48 @@ public class Verification {
         int myResult;
         int gaviotaResult;
 
-        for (int pieceInt = 1; pieceInt <= 5; pieceInt++) {
-            for (int turn = 1; turn <= 2; turn++) {
-                for (int kingTwo = 0; kingTwo <= 63; kingTwo++) {
-                    for (int piece = 0; piece <= 63; piece++) {
-                        for (int kingOne = 0; kingOne <= 63; kingOne++) {
-                            int[] pieces = {turn, 8, kingOne, kingTwo, 1, pieceInt * 100 + piece};
+        for (int whitePieceCount = 0; whitePieceCount <= 1; whitePieceCount++) {
+            for (int pieceInt = 1; pieceInt <= 5; pieceInt++) {
+                for (int turn = 1; turn <= 2; turn++) {
+                    for (int kingTwo = 0; kingTwo <= 63; kingTwo++) {
+                        for (int piece = 0; piece <= 63; piece++) {
+                            for (int kingOne = 0; kingOne <= 63; kingOne++) {
+                                int[] pieces = {turn, 8, kingOne, kingTwo, whitePieceCount, pieceInt * 100 + piece};
 
-                            if (PositionCheck.checkPosition(pieces)) {
-                                myResult = ThreePieceTablebaseLookup.retrieveResultByPosition(pieces, pieceInt, true);
-                            } else {
-                                myResult = -1;
-                            }
+                                if (PositionCheck.checkPosition(pieces)) {
+                                    myResult = ThreePieceTablebaseLookup.retrieveResultByPosition(pieces, pieceInt, true);
+                                } else {
+                                    myResult = -1;
+                                }
 
-                            try {
-                                game = ChessGame.fromFEN(FENConversion.toFEN(pieces));
-                                gaviotaResult = Math.abs(GaviotaAnalyzer.probeDtm(game, tb));
-                            } catch (Exception _) {
-                                gaviotaResult = -1;
-                            }
+                                try {
+                                    game = ChessGame.fromFEN(FENConversion.toFEN(pieces));
+                                    gaviotaResult = Math.abs(GaviotaAnalyzer.probeDtm(game, tb));
+                                } catch (Exception _) {
+                                    gaviotaResult = -1;
+                                }
 
-                            if (myResult == -1 && gaviotaResult == -1) {
+                                if (myResult == -1 && gaviotaResult == -1) {
+                                    positionCount++;
+                                    equalPositions++;
+                                    continue;
+                                }
+
+                                if (myResult != (gaviotaResult + 1) / 2) {
+                                    System.out.println("-".repeat(200));
+                                    System.out.println("Position didn't match: " + Arrays.toString(pieces));
+                                    System.out.printf("My egtb: %d, Gaviota: %d%n", myResult, gaviotaResult);
+                                    positionCount++;
+                                    continue;
+                                }
                                 positionCount++;
                                 equalPositions++;
-                                continue;
                             }
-
-                            if (myResult != (gaviotaResult + 1) / 2) {
-                                System.out.println("-".repeat(200));
-                                System.out.println("Position didn't match: " + Arrays.toString(pieces));
-                                System.out.printf("My egtb: %d, gaviota: %d%n", myResult, gaviotaResult);
-                                positionCount++;
-                                continue;
-                            }
-                            positionCount++;
-                            equalPositions++;
                         }
                     }
                 }
             }
         }
-
 
         System.out.println();
         System.out.println("-".repeat(95) + " RESULTS " + "-".repeat(95));
