@@ -8,7 +8,6 @@ import static dev.michalrelich.engine.backend.Constants.*;
 public class Check {
     // returns a 0 if no one is in check, a 1 if white, a 2 if black, a -1 if the check is impossible (both or wrong side)
     // so figures out everything you need to know check-wise about a position
-    // DONE
 
     public static int isInCheck(int[] pieces) {
 

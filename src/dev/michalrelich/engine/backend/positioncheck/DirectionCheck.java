@@ -1,8 +1,6 @@
 package dev.michalrelich.engine.backend.positioncheck;
 
 import dev.michalrelich.engine.backend.Constants;
-// DONE
-
 
 // checks whether a move for the piece is technically possible
 // asserts both the parameters are 0-63, and that the parameters aren't the same (check is performed in Move)

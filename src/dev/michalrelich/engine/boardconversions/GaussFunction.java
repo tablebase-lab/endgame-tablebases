@@ -22,9 +22,6 @@ public class GaussFunction {
         if (printFormattedResult) System.out.printf("%s_%s_%s%n", prefix, prefix2, String.join("_", list));
 
         String s = prefix + prefix2 + String.join("", list);
-        long gauss = Long.parseLong(s);
-//        if (!PositionCheck.checkPosition(gauss))
-//            throw new InvalidBoardException("Invalid board!");
 
         return Long.parseLong(s);
     }

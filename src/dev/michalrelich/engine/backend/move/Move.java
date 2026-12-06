@@ -36,8 +36,6 @@ public class Move {
 
         // code for all pieces
 
-
-
         if (pieces[Constants.TURN_INDEX] == 1) pieces[Constants.TURN_INDEX] = 2;
         else pieces[Constants.TURN_INDEX] = 1;
 
@@ -50,10 +48,6 @@ public class Move {
         }
 
         pieces = removeZeroes(pieces);
-
-//        if (!checkCheck) System.out.println("Somethings wrong with the checks!");
-//        if (!kingCheck) System.out.println("Kings are near each other!");
-
         return checkCheck && kingCheck ? pieces : null;
     }
 
@@ -121,8 +115,6 @@ public class Move {
         } else { // the move is diagonal
             return validDiagonalMove(pieces, length, piecePos, movePos);
         }
-
-
     }
 
     public static boolean validHorizontalMove(int[] pieces, int piecePos, int movePos) {
@@ -198,7 +190,6 @@ public class Move {
         return true;
     }
 
-    // DONE
     // focuses purely on if it's possible
     public static boolean canMove(boolean whiteTurn, int fullPieceInt, int movePos) {
 

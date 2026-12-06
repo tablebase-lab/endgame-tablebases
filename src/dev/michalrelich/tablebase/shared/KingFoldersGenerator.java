@@ -6,6 +6,8 @@ import java.nio.file.Path;
 
 public class KingFoldersGenerator {
 
+    // maybe for future use in 5 piece endgames
+
     public static void generateNumberDirectories(int begin, int end, Path path) {
         Path original = path;
 

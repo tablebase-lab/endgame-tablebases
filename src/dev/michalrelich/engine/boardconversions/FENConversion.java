@@ -2,6 +2,7 @@ package dev.michalrelich.engine.boardconversions;
 
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
+import dev.michalrelich.engine.exceptions.InvalidBoardException;
 
 import java.util.Arrays;
 import java.util.NavigableSet;
@@ -13,7 +14,6 @@ public class FENConversion {
 
     // doesn't have validation
     // built for up to 5 piece endgames for EGTBs -> doesn't work with castling info and half moves / full moves (they are ignored)
-    // (the inputted FEN should NOT have them)
 
     public static int[] toIntArr(String FEN) {
 
@@ -113,7 +113,7 @@ public class FENConversion {
             position[EN_PASSANT_INDEX] = 8;
         }
 
-        if (whiteIndex + blackIndex < MAX_NON_KING_PIECES) { // return array with trailing 0 indices
+        if (whiteIndex + blackIndex < MAX_NON_KING_PIECES) { // so the return array does not have trailing 0 indices
             int newSize = DELIMITER_INDEX + whiteIndex + blackIndex + 1;
 
             return Arrays.copyOf(position, newSize);
@@ -126,7 +126,7 @@ public class FENConversion {
 
         FENBoard board = new FENBoard();
 
-        if (!PositionCheck.piecesOnSameSquareCheck(position)) throw new IllegalArgumentException();
+        if (!PositionCheck.piecesOnSameSquareCheck(position)) throw new InvalidBoardException();
 
         for (int i = 0; i < position.length; i++) {
             if (Constants.skipNonPositionIndex(i)) continue;

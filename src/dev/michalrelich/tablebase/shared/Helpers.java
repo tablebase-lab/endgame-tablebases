@@ -6,7 +6,7 @@ import java.util.Arrays;
 
 public class Helpers {
 
-    public static final int[] turnIndices = precomputeTurnIndices(); // is correct
+    public static final int[] turnIndices = precomputeTurnIndices();
 
     public static void flipPositionColors(int[] position) {
         position[Constants.DELIMITER_INDEX] = 1;

@@ -5,13 +5,12 @@ import dev.michalrelich.engine.backend.positioncheck.HasEnPassant;
 
 public class PawnMove {
 
-    /* what's already done in move:
+    /* what's already done in move for pawn moves:
     --pawnPos != movePos
     --there isn't a piece of same color / king on movePos
     --the move is either 1 or 2 squares up or 1 square vertically (and the 2 squares is checked for the right row)
      and it's in the correct direction (DirectionCheck.pawn())
     */
-
 
     public static int[] pawnMove(int[] pieces, int pawnPos, int movePos, int promotionPieceDigit) {
         int length = Constants.BOARD_LENGTH;

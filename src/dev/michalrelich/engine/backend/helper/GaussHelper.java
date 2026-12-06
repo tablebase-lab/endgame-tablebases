@@ -12,7 +12,6 @@ public class GaussHelper {
     };
     // helpers designed for the chess tablebase. used for POSITIVE + ZERO longs only.
 
-    // done
     public static long getLongByIndex(long number, int beginIndex, int endIndex) { // end is non-inclusive
         int length = getLongLength(number);
 
@@ -25,12 +24,10 @@ public class GaussHelper {
         return number;
     }
 
-    // done
     public static long getLongByIndex(long number, int beginIndex) {
         return getLongByIndex(number, beginIndex, getLongLength(number));
     }
 
-    // done
     public static int getLongLength(long number) {
         assert number >= 0: "Negative number: " + number;
 
@@ -48,7 +45,6 @@ public class GaussHelper {
 
     // methods below work for backend created longs and int[] from those - NO validation
 
-    // done
     public static int[] getPiecesArr(long number) {
         int length = getLongLength(number);
 
@@ -71,8 +67,6 @@ public class GaussHelper {
         return arr;
     }
 
-
-    // done
     public static long longFromArr(int[] pieces) {
         long gauss = 0;
         gauss += pieces[TURN_INDEX];
@@ -80,7 +74,7 @@ public class GaussHelper {
         gauss *= POW10[EN_PASSANT_END - EN_PASSANT_BEGIN];
         gauss += pieces[EN_PASSANT_INDEX];
 
-        gauss *= POW10[WHITE_KING_END - WHITE_KING_BEGIN]; // * 10^2, so two zeroes are added for the white king
+        gauss *= POW10[WHITE_KING_END - WHITE_KING_BEGIN];
         gauss += pieces[WHITE_KING_INDEX];
 
         gauss *= POW10[BLACK_KING_END - BLACK_KING_BEGIN];

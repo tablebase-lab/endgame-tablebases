@@ -10,7 +10,6 @@ public class HasEnPassant {
     // checks for en passant in a position it assumes is valid. Doesn't take checks etc. into consideration
     // gauss will be called with an 8 for both methods, not that it matters
 
-    // done
     // when a pawn moves by 2, this method gets called. just check if there's a pawn of another color on the same row next to the moved pawn
     public static boolean forMovedPawnByTwoSquares(int[] pieces, int movedPawnPos) {
         boolean isMovedWhite = movedPawnPos / Constants.BOARD_LENGTH == 3; // moved from row 1 to 3
@@ -32,7 +31,6 @@ public class HasEnPassant {
         return false;
     }
 
-    // done
     // returns all columns that can possibly do en passant, since we don't know, used in PositionGenerator
     public static int[] forPosition(long gauss) {
         int[] pieces = GaussHelper.getPiecesArr(gauss);

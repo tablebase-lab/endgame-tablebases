@@ -17,6 +17,8 @@ import static dev.michalrelich.engine.frontend.Piece.PieceType.KING;
 
 public class MiscellaneousMethods {
 
+    // unused methods at this point, might use in the future
+
     private static final Random random = new Random();
 
     public static void lookupMeasure() {
