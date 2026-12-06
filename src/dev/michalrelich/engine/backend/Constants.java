@@ -35,8 +35,12 @@ public class Constants {
     public static final int WHITE_TURN = 1;
     public static final int BLACK_TURN = 2;
 
+    // position constants
+    public static final int A1_SQUARE_VALUE = 0;
+    public static final int H8_SQUARE_VALUE = 63;
+
     // en passant default (for where there is no en passant)
-    public static final int ENP_DEFAULT = 8;
+    public static final int NO_EN_PASSANT_COLUMN = 8;
 
     public static boolean skipNonPositionIndex(int index) {
         return index <= EN_PASSANT_INDEX || index == DELIMITER_INDEX;

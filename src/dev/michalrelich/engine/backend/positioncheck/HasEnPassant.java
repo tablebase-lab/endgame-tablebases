@@ -3,7 +3,7 @@ package dev.michalrelich.engine.backend.positioncheck;
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.helper.GaussHelper;
 
-import static dev.michalrelich.engine.backend.Constants.ENP_DEFAULT;
+import static dev.michalrelich.engine.backend.Constants.NO_EN_PASSANT_COLUMN;
 
 public class HasEnPassant {
 
@@ -36,7 +36,7 @@ public class HasEnPassant {
     // returns all columns that can possibly do en passant, since we don't know, used in PositionGenerator
     public static int[] forPosition(long gauss) {
         int[] pieces = GaussHelper.getPiecesArr(gauss);
-        int[] enPassantCols = {ENP_DEFAULT, ENP_DEFAULT, ENP_DEFAULT, ENP_DEFAULT, ENP_DEFAULT}; // since theoretically no more than 5 en passants can be in one position
+        int[] enPassantCols = {NO_EN_PASSANT_COLUMN, NO_EN_PASSANT_COLUMN, NO_EN_PASSANT_COLUMN, NO_EN_PASSANT_COLUMN, NO_EN_PASSANT_COLUMN}; // since theoretically no more than 5 en passants can be in one position
 
         // two loops, one for white pieces, second for black, so each pair is evaluated exactly once
         int starterIndex = Constants.DELIMITER_INDEX + 1;
@@ -63,9 +63,9 @@ public class HasEnPassant {
                     int enPassantCol = turn ? pieceTwo % Constants.BOARD_LENGTH : pieceOne % Constants.BOARD_LENGTH;
 
                     for (int k = 0; k < enPassantCols.length; k++) {
-                        if (enPassantCols[k] != ENP_DEFAULT && enPassantCols[k] == enPassantCol) break;
+                        if (enPassantCols[k] != NO_EN_PASSANT_COLUMN && enPassantCols[k] == enPassantCol) break;
 
-                        if (enPassantCols[k] == ENP_DEFAULT) {
+                        if (enPassantCols[k] == NO_EN_PASSANT_COLUMN) {
                             enPassantCols[k] = enPassantCol;
                             break;
                         }

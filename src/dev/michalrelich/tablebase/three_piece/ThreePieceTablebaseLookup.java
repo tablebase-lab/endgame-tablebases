@@ -71,7 +71,7 @@ public class ThreePieceTablebaseLookup {
         int index = usePreComputedIndices ? retrievePrecomputedIndexByPosition(flipped, pieceInt)
                 : retrieveIndexByPosition(flipped, pieceInt);
 
-        return ThreePieceAlgorithm.retrieveResultByIndex(index, pieceInt,
+        return ThreePieceAlgorithm.retrieveResultByIndex(index,
                 Objects.requireNonNull(ThreePieceAlgorithm.assignMBB(pieceInt)));
     }
 }

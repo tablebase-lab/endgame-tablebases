@@ -30,7 +30,7 @@ public class PawnMove {
         if (Math.abs(pawnPos - movePos) == length) { // vertical move by one
             if (promotion) return promotionChangeValues(pieces, pawnPos, movePos, promotionPieceDigit);
 
-            Move.changeValues(pieces, 500 + pawnPos, movePos, Constants.ENP_DEFAULT); // side effect, therefore dont have to assign
+            Move.changeValues(pieces, 500 + pawnPos, movePos, Constants.NO_EN_PASSANT_COLUMN); // side effect, therefore dont have to assign
             return pieces;
         }
 
@@ -38,7 +38,7 @@ public class PawnMove {
             boolean validInBetween = Move.validVerticalMove(pieces, length, pawnPos, movePos);
             if (!validInBetween) return null;
 
-            int[] moved = Move.changeValues(pieces, 500 + pawnPos, movePos, Constants.ENP_DEFAULT);
+            int[] moved = Move.changeValues(pieces, 500 + pawnPos, movePos, Constants.NO_EN_PASSANT_COLUMN);
             if (HasEnPassant.forMovedPawnByTwoSquares(moved, movePos)) {
                 moved[Constants.EN_PASSANT_INDEX] = movePos % length;
             }
@@ -54,13 +54,13 @@ public class PawnMove {
 
             if (condition) {
                 if (promotion) return promotionChangeValues(pieces, pawnPos, movePos, promotionPieceDigit);
-                return Move.changeValues(pieces, 500 + pawnPos, movePos, Constants.ENP_DEFAULT);
+                return Move.changeValues(pieces, 500 + pawnPos, movePos, Constants.NO_EN_PASSANT_COLUMN);
             }
         }
 
         // only en passant left
 
-        if (pieces[Constants.EN_PASSANT_INDEX] != Constants.ENP_DEFAULT) {
+        if (pieces[Constants.EN_PASSANT_INDEX] != Constants.NO_EN_PASSANT_COLUMN) {
             return enPassantProbe(pieces, pawnPos, movePos);
         }
 
@@ -116,7 +116,7 @@ public class PawnMove {
             if (pieces[i] % 100 == pawnPos) pieces[i] = 500 + movePos;
         }
 
-        pieces[Constants.EN_PASSANT_INDEX] = Constants.ENP_DEFAULT;
+        pieces[Constants.EN_PASSANT_INDEX] = Constants.NO_EN_PASSANT_COLUMN;
 
         return pieces;
     }

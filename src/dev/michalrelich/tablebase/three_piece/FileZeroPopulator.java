@@ -8,7 +8,7 @@ public class FileZeroPopulator {
 
     public static void threePiece(int pieceInt) {
 
-        String fileName = ThreePieceConstants.getFileNameThreePiece(pieceInt);
+        String fileName = ThreePieceConstants.getWhitePieceEndgameString(pieceInt);
 
         int totalBytes = ThreePieceConstants.KXKPositions(pieceInt);
         int bufferSize = 5*1024; // 5 KiB

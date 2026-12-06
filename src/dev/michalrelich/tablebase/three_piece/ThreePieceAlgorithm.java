@@ -11,7 +11,9 @@ import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.Arrays;
+
+import static dev.michalrelich.engine.backend.Constants.*;
+import static dev.michalrelich.engine.frontend.Piece.PieceType.*;
 
 public class ThreePieceAlgorithm {
 
@@ -20,17 +22,22 @@ public class ThreePieceAlgorithm {
     private static MappedByteBuffer KPK_MBB;
 
     public static void fullThreePieceGenerator() {
+        printIntroMessage();
+
         FileZeroPopulator.fullThreePiece();
 
-        KQK_MBB = initializeMBB(1);
-        KRK_MBB = initializeMBB(2);
-        KPK_MBB = initializeMBB(5);
+        KQK_MBB = initializeMBB(QUEEN.ordinal());
+        KRK_MBB = initializeMBB(ROOK.ordinal());
+        KPK_MBB = initializeMBB(PAWN.ordinal());
 
-        int[] endgames = {1, 2, 5};
+        int[] endgames = {QUEEN.ordinal(), ROOK.ordinal(), PAWN.ordinal()};
 
         for (int endgamePiece : endgames) {
+            printEndgameMessage(endgamePiece);
             ThreePieceAlgorithm.KXKLoop(endgamePiece);
         }
+
+        finalMessage();
     }
 
     public static void KXKLoop(int pieceInt) {
@@ -40,21 +47,21 @@ public class ThreePieceAlgorithm {
         mainIteration(pieceInt, mappedByteBuffer);
     }
 
-    // for 4 piece endgames the iteration has to be both for white and black wins, right now it's for white only
+    // for some 4 piece endgames the iteration has to search for both white and black wins, right now it only searches for white wins
     public static void mainIteration(int pieceInt, MappedByteBuffer mappedByteBuffer) {
 
         for (int mateInXPlies = 2; mateInXPlies <= 64; mateInXPlies++) {
-            System.out.println("Now doing mate in " + mateInXPlies + " plies");
+            printSearchMessage(mateInXPlies);
             int index = 0;
-            for (int turn = 1; turn <= 2; turn++) {
-                for (int kingTwo = 0; kingTwo <= 63; kingTwo++) {
-                    for (int piece = 0; piece <= 63; piece++) {
-                        for (int kingOne = 0; kingOne <= 63; kingOne++) { // king HAS to be here cuz of cached indexes
-                            boolean proceed = pieceInt == 5 ? Helpers.isLeftHalfKingPosition(kingOne) :
+            for (int turn = WHITE_TURN; turn <= BLACK_TURN; turn++) {
+                for (int kingTwo = A1_SQUARE_VALUE; kingTwo <= H8_SQUARE_VALUE; kingTwo++) {
+                    for (int piece = A1_SQUARE_VALUE; piece <= H8_SQUARE_VALUE; piece++) {
+                        for (int kingOne = A1_SQUARE_VALUE; kingOne <= H8_SQUARE_VALUE; kingOne++) { // king HAS to be here cuz of cached indexes
+                            boolean proceed = pieceInt == PAWN.ordinal() ? Helpers.isLeftHalfKingPosition(kingOne) :
                                     Helpers.isEighthKingPosition(kingOne);
 
                             if (!proceed) continue;
-                            int[] pieces = {turn, 8, kingOne, kingTwo, 1, pieceInt * 100 + piece};
+                            int[] pieces = {turn, NO_EN_PASSANT_COLUMN, kingOne, kingTwo, 1, pieceInt * 100 + piece};
 
                             if (PositionCheck.checkPosition(pieces)) {
                                 if (mappedByteBuffer.get(index) != 0 || turn % 2 != mateInXPlies % 2) {
@@ -63,13 +70,9 @@ public class ThreePieceAlgorithm {
                                 }
 
                                 if (searchForSolvedPlies(mateInXPlies, pieces, pieceInt, mappedByteBuffer)) {
-                                    if (mateInXPlies >= 56) {
-                                        System.out.println(Arrays.toString(pieces));
-                                    }
                                     mappedByteBuffer.put(index, (byte) ((mateInXPlies + 1) / 2));
                                 }
 
-                                // at the end
                                 index++;
                             }
                         }
@@ -90,9 +93,9 @@ public class ThreePieceAlgorithm {
             for (int[] movePos : pieceMoves) {
                 if (movePos[0] == 0) break;
 
-                movePos = Helpers.flipPos(movePos, pieceInt == 5);
+                movePos = Helpers.flipPos(movePos, pieceInt == PAWN.ordinal());
 
-                int result = retrieveValueByPosition(movePos, pieceInt, mappedByteBuffer); // fault here
+                int result = retrieveValueByPosition(movePos, pieceInt, mappedByteBuffer);
                 if (result == -1) continue;
 
                 boolean cantContinue = result == 0; // can't be even one 0 move we don't know
@@ -101,17 +104,17 @@ public class ThreePieceAlgorithm {
             return true;
 
         } else {
-            if (pieces[Constants.TURN_INDEX] != Constants.WHITE_TURN) return false;
+            if (pieces[TURN_INDEX] != Constants.WHITE_TURN) return false;
             for (int[] movePos : pieceMoves) {
                 if (movePos[0] == 0) break;
 
                 int result;
-                boolean pawnPromotion = pieceInt == 5 && movePos[Constants.DELIMITER_INDEX + 1] / 100 != 5;
+                boolean pawnPromotion = pieceInt == PAWN.ordinal() && movePos[Constants.DELIMITER_INDEX + 1] / 100 != PAWN.ordinal();
                 int newPieceInt = pawnPromotion ? movePos[Constants.DELIMITER_INDEX + 1] / 100 : pieceInt;
 
                 movePos = Helpers.flipPos(movePos, newPieceInt == 5);
                 if (pawnPromotion) {
-                    if (newPieceInt == 3 || newPieceInt == 4) continue; // draw
+                    if (newPieceInt == BISHOP.ordinal() || newPieceInt == KNIGHT.ordinal()) continue; // draw
 
                     movePos = Helpers.flipPos(movePos, false);
                     MappedByteBuffer newMBB = assignMBB(newPieceInt);
@@ -136,37 +139,38 @@ public class ThreePieceAlgorithm {
 
         int index = ThreePieceTablebaseLookup.retrievePrecomputedIndexByPosition(position, pieceInt);
         if (index == -1) return 0;
-        return retrieveResultByIndex(index, pieceInt, mappedByteBuffer);
+        return retrieveResultByIndex(index, mappedByteBuffer);
 
     }
 
-    public static int retrieveResultByIndex(int index, int pieceInt, MappedByteBuffer mappedByteBuffer) {
-        assert ThreePieceConstants.getFileNameThreePiece(pieceInt) != null;
-
+    public static int retrieveResultByIndex(int index, MappedByteBuffer mappedByteBuffer) {
         return mappedByteBuffer.get(index);
     }
 
     public static void firstIteration(int pieceInt, MappedByteBuffer mappedByteBuffer) {
         int index = 0;
 
-        for (int turn = 1; turn <= 2; turn++) {
-            for (int kingTwo = 0; kingTwo <= 63; kingTwo++) {
-                for (int piece = 0; piece <= 63; piece++) {
-                    for (int kingOne = 0; kingOne <= 63; kingOne++) {
+        for (int turn = WHITE_TURN; turn <= BLACK_TURN; turn++) {
+            for (int kingTwo = A1_SQUARE_VALUE; kingTwo <= H8_SQUARE_VALUE; kingTwo++) {
+                for (int piece = A1_SQUARE_VALUE; piece <= H8_SQUARE_VALUE; piece++) {
+                    for (int kingOne = A1_SQUARE_VALUE; kingOne <= H8_SQUARE_VALUE; kingOne++) {
 
-                        boolean proceed = pieceInt == 5 ? Helpers.isLeftHalfKingPosition(kingOne) :
+                        boolean proceed = pieceInt == PAWN.ordinal() ? Helpers.isLeftHalfKingPosition(kingOne) :
                                 Helpers.isEighthKingPosition(kingOne);
                         if (!proceed) continue;
 
-                        int[] pieces = {turn, 8, kingOne, kingTwo, 1, pieceInt * 100 + piece};
-                        if (PositionCheck.checkPosition(pieces)) {
-                            writerForFirstIteration(pieces, index, mappedByteBuffer);
-                            index++;
+                        int[] pieces = {turn, NO_EN_PASSANT_COLUMN, kingOne, kingTwo, 1, pieceInt * 100 + piece};
+                        try {
+                            if (PositionCheck.checkPosition(pieces)) {
+                                writerForFirstIteration(pieces, index, mappedByteBuffer);
+                                index++;
+                            }
+                        } catch (Exception _) {
+                            System.out.println();
                         }
                     }
                 }
             }
-
         }
     }
 
@@ -191,16 +195,15 @@ public class ThreePieceAlgorithm {
     }
 
     public static MappedByteBuffer initializeMBB(int pieceInt) {
-        String name = ThreePieceConstants.getFileNameThreePiece(pieceInt);
-        assert name != null;
+        String name = ThreePieceConstants.getWhitePieceEndgameString(pieceInt);
         Path path = Path.of("data", "three_piece", name, name + ".bin");
 
-        MappedByteBuffer mappedByteBuffer = null;
+        MappedByteBuffer mappedByteBuffer;
 
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
-            mappedByteBuffer = channel.map(FileChannel.MapMode.READ_WRITE, 0, 5 * 1024 * 1024); // 5MBs at a time
+            mappedByteBuffer = channel.map(FileChannel.MapMode.READ_WRITE, 0, 5 * 1024 * 1024); // 5 MiB
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException();
         }
 
         return mappedByteBuffer;
@@ -210,9 +213,9 @@ public class ThreePieceAlgorithm {
         MappedByteBuffer MBB = getMBB(pieceInt);
 
         if (MBB == null) {
-            KQK_MBB = initializeMBB(1);
-            KRK_MBB = initializeMBB(2);
-            KPK_MBB = initializeMBB(5);
+            KQK_MBB = initializeMBB(QUEEN.ordinal());
+            KRK_MBB = initializeMBB(ROOK.ordinal());
+            KPK_MBB = initializeMBB(PAWN.ordinal());
         }
 
         MBB = getMBB(pieceInt);
@@ -226,5 +229,48 @@ public class ThreePieceAlgorithm {
             case 5 -> KPK_MBB;
             default -> null;
         };
+    }
+
+    private static void printIntroMessage() {
+        System.out.println("-".repeat(200));
+        String s = """
+                The endgame tablebase generator solves all three-piece positions by computing a necessary fraction of them.
+                It stores the results in three binary (.bin) files in data.three_piece.(endgame).
+                It works with a unique representation of the chess board through an integer array.
+                
+                The generator exploits eightfold symmetry for non-pawn endgames, twofold symmetry for pawn endgames and endgame symmetry
+                (counting KQK and KKQ as the same endgame etc.). It only searches through endgames which are not automatic draws (KQK, KRK, KPK),
+                and also searches only for white wins, since all three of the searched endgames can only be won with white.
+                
+                It searches for mates in up to 64 plies (longest forced checkmate in a three-piece endgame is 56 plies in KPK).
+                
+                These results (stored as DTM in full moves) can be retrieved by accessing the byte at offset n byte
+                in the corresponding file, where n is the index of the position as determined by the generator's indexing function.
+                Position retrieval (for every legal three-piece position in the game) is handled by the ThreePieceTablebaseLookup class.
+                
+                The total position count actually evaluated within each endgame:
+                KQK --> %s
+                KRK --> %s
+                KPK --> %s
+                """.formatted(ThreePieceConstants.KQK_POSITIONS, ThreePieceConstants.KRK_POSITIONS, ThreePieceConstants.KPK_POSITIONS);
+
+        System.out.println(s);
+    }
+
+    private static void printEndgameMessage(int pieceInt) {
+        System.out.println("-".repeat(200));
+        String endgame = ThreePieceConstants.getWhitePieceEndgameString(pieceInt);
+        System.out.println("NOW GENERATING " + endgame + " ENDGAME");
+        System.out.println("-".repeat(200));
+    }
+
+    private static void printSearchMessage(int mateInXPlies) {
+        System.out.println("Searching for mate in " + mateInXPlies + " plies...");
+    }
+
+    private static void finalMessage() {
+        System.out.println("-".repeat(200));
+        System.out.println("FINISHED GENERATING THE TABLEBASE");
+        System.out.println("-".repeat(200));
     }
 }

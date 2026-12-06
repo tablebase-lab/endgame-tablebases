@@ -126,7 +126,7 @@ public class FENConversion {
 
         FENBoard board = new FENBoard();
 
-        if (!PositionCheck.piecesOnSameSquareCheck(position)) return null;
+        if (!PositionCheck.piecesOnSameSquareCheck(position)) throw new IllegalArgumentException();
 
         for (int i = 0; i < position.length; i++) {
             if (Constants.skipNonPositionIndex(i)) continue;

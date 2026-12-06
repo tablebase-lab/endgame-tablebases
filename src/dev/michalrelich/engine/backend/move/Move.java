@@ -31,7 +31,7 @@ public class Move {
             // code for all other pieces except pawns
             if (!checkInBetweenPieces(pieces, length, fullPieceInt, movePos))
                 return null; // horse and king is handled within the method
-            finalArr = changeValues(pieces, fullPieceInt, movePos, Constants.ENP_DEFAULT); // side effect, therefore dont have to assign
+            finalArr = changeValues(pieces, fullPieceInt, movePos, Constants.NO_EN_PASSANT_COLUMN); // side effect, therefore dont have to assign
         }
 
         // code for all pieces
