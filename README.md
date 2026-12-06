@@ -197,7 +197,7 @@ Each explicitly stored position occupies one byte at its calculated index. The t
 | [`KQK.bin`](data/three_piece/KQK/KQK.bin) | 57,557 B | 200 KiB |
 | [`KRK.bin`](data/three_piece/KRK/KRK.bin) | 62,320 B | 200 KiB |
 | [`KPK.bin`](data/three_piece/KPK/KPK.bin) | 165,676 B | 200 KiB |
-| **Total** | **285,553 B (278.86 KiB)** | **600 MiB** |
+| **Total** | **285,553 B (278.86 KiB)** | **600 KiB** |
 
 The logical payload is the number of indexed entries multiplied by one byte. The actual binary file lengths are larger because the implementation maps a fixed 200 KiB region per endgame. The two measurements describe different aspects of storage efficiency.
 
