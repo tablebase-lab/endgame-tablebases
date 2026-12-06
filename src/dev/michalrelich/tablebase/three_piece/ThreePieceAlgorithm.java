@@ -254,7 +254,8 @@ public class ThreePieceAlgorithm {
                 KQK --> %s
                 KRK --> %s
                 KPK --> %s
-                """.formatted(ThreePieceConstants.KQK_POSITIONS, ThreePieceConstants.KRK_POSITIONS, ThreePieceConstants.KPK_POSITIONS);
+                """.formatted(ThreePieceConstants.KQK_POSITIONS_AFTER_SYMMETRY,
+                ThreePieceConstants.KRK_POSITIONS_AFTER_SYMMETRY, ThreePieceConstants.KPK_POSITIONS_AFTER_SYMMETRY);
 
         System.out.println(s);
     }
