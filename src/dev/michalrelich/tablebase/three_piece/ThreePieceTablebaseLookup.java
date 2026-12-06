@@ -2,6 +2,7 @@ package dev.michalrelich.tablebase.three_piece;
 
 import dev.michalrelich.engine.backend.Constants;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
+import dev.michalrelich.engine.boardconversions.FENConversion;
 import dev.michalrelich.tablebase.shared.Helpers;
 
 import java.util.Arrays;
@@ -40,7 +41,7 @@ public class ThreePieceTablebaseLookup {
 
         int piecePos = position[Constants.DELIMITER_INDEX + 1] % 100;
 
-        int index = ThreePieceConstants.returnIndexFromArray(pieceInt, turn, blackKingPos, piecePos);
+        int index = IndexPrecomputer.returnIndexFromArray(pieceInt, turn, blackKingPos, piecePos);
         for (int kingOne = 0; kingOne <= 63; kingOne++) {
             boolean proceed = pieceInt == 5 ? Helpers.isLeftHalfKingPosition(kingOne) :
                     Helpers.isEighthKingPosition(kingOne);
@@ -73,5 +74,11 @@ public class ThreePieceTablebaseLookup {
 
         return ThreePieceAlgorithm.retrieveResultByIndex(index,
                 Objects.requireNonNull(ThreePieceAlgorithm.assignMBB(pieceInt)));
+    }
+
+    public static int retrieveResultByFen(String FEN) {
+        int[] position = FENConversion.toIntArr(FEN);
+        int pieceInt = position[Constants.DELIMITER_INDEX + 1] / 100;
+        return retrieveResultByPosition(position, pieceInt, false);
     }
 }

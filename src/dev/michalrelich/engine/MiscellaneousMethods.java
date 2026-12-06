@@ -5,7 +5,7 @@ import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 import dev.michalrelich.engine.frontend.Board;
 import dev.michalrelich.engine.frontend.Piece;
 import dev.michalrelich.tablebase.shared.Helpers;
-import dev.michalrelich.tablebase.three_piece.ThreePieceConstants;
+import dev.michalrelich.tablebase.three_piece.IndexPrecomputer;
 import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
 
 import java.util.Arrays;
@@ -92,11 +92,11 @@ public class MiscellaneousMethods {
     }
 
     public static void methodMeasure() {
-        System.out.println(ThreePieceConstants.returnIndexFromArray(2, 2, 12, 209));
+        System.out.println(IndexPrecomputer.returnIndexFromArray(2, 2, 12, 209));
 
         long start = System.nanoTime();
 
-        System.out.println(ThreePieceConstants.returnIndexFromArray(2, 1, 53, 230));
+        System.out.println(IndexPrecomputer.returnIndexFromArray(2, 1, 53, 230));
 
         long end = System.nanoTime();
 
