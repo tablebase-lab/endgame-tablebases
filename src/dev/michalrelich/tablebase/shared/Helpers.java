@@ -105,7 +105,6 @@ public class Helpers {
         }
     }
 
-    // CORRECT!
     public static void turnToLeftByOne(int[] pos) {
 
         for (int i = 0; i < pos.length; i++) {
@@ -127,48 +126,7 @@ public class Helpers {
     }
 
     public static int getFlippedPosByOne(int pos) {
-        int[] centers = {3, 24, 32, 59, 60, 39, 31, 4};
-        int length = Constants.BOARD_LENGTH;
-
-        int concretePos = pos % 100;
-        int eighth = getEighth(concretePos);
-
-        int resultEighth = switch (eighth) {
-            case 1, 2 -> eighth + 6;
-            case 3, 4, 5, 6, 7, 8 -> eighth - 2;
-            default -> -1;
-        };
-
-        int distanceFromCoreToCenter = switch (eighth) {
-            case 1, 8 -> concretePos / length;
-            case 2, 3 -> concretePos % length;
-            case 4, 5 -> length - 1 - concretePos / length;
-            case 6, 7 -> length - 1 - (concretePos % length);
-            default -> -1;
-        };
-
-        int distanceFromCoreToSide = switch (eighth) {
-            case 1, 4 -> (length / 2 - 1) - concretePos % length;
-            case 2, 7 -> (length / 2 - 1) - concretePos / length;
-            case 3, 6 -> concretePos / length - length / 2;
-            case 5, 8 -> concretePos % length - length / 2;
-            default -> -1;
-        };
-
-        int eighthCenter = centers[resultEighth - 1];
-        int resultPos = switch (resultEighth) {
-            case 1 -> eighthCenter + 8 * distanceFromCoreToCenter - distanceFromCoreToSide;
-            case 2 -> eighthCenter + distanceFromCoreToCenter - 8 * distanceFromCoreToSide;
-            case 3 -> eighthCenter + distanceFromCoreToCenter + 8 * distanceFromCoreToSide;
-            case 4 -> eighthCenter - 8 * distanceFromCoreToCenter - distanceFromCoreToSide;
-            case 5 -> eighthCenter - 8 * distanceFromCoreToCenter + distanceFromCoreToSide;
-            case 6 -> eighthCenter - distanceFromCoreToCenter + 8 * distanceFromCoreToSide;
-            case 7 -> eighthCenter - distanceFromCoreToCenter - 8 * distanceFromCoreToSide;
-            case 8 -> eighthCenter + 8 * distanceFromCoreToCenter + distanceFromCoreToSide;
-            default -> -1;
-        };
-
-        return resultPos;
+        return Constants.BOARD_LENGTH * (1 + pos % Constants.BOARD_LENGTH) - (pos / Constants.BOARD_LENGTH + 1);
     }
 
     public static int getEighth(int pos) {
@@ -216,4 +174,52 @@ public class Helpers {
 
         return pos / length + pos % length == length - 1;
     }
+
+    // this is what happens when you code the first thing that comes to mind at 2am and are too stubborn to stop. Dr. Doofenshmirtz ahh contraption
+
+//    public static int getFlippedPosByOne(int pos) {
+//        int[] centers = {3, 24, 32, 59, 60, 39, 31, 4};
+//        int length = Constants.BOARD_LENGTH;
+//
+//        int concretePos = pos % 100;
+//        int eighth = getEighth(concretePos);
+//
+//        int resultEighth = switch (eighth) {
+//            case 1, 2 -> eighth + 6;
+//            case 3, 4, 5, 6, 7, 8 -> eighth - 2;
+//            default -> -1;
+//        };
+//
+//        int distanceFromCoreToCenter = switch (eighth) {
+//            case 1, 8 -> concretePos / length;
+//            case 2, 3 -> concretePos % length;
+//            case 4, 5 -> length - 1 - concretePos / length;
+//            case 6, 7 -> length - 1 - (concretePos % length);
+//            default -> -1;
+//        };
+//
+//        int distanceFromCoreToSide = switch (eighth) {
+//            case 1, 4 -> (length / 2 - 1) - concretePos % length;
+//            case 2, 7 -> (length / 2 - 1) - concretePos / length;
+//            case 3, 6 -> concretePos / length - length / 2;
+//            case 5, 8 -> concretePos % length - length / 2;
+//            default -> -1;
+//        };
+//
+//        int eighthCenter = centers[resultEighth - 1];
+//        int resultPos = switch (resultEighth) {
+//            case 1 -> eighthCenter + 8 * distanceFromCoreToCenter - distanceFromCoreToSide;
+//            case 2 -> eighthCenter + distanceFromCoreToCenter - 8 * distanceFromCoreToSide;
+//            case 3 -> eighthCenter + distanceFromCoreToCenter + 8 * distanceFromCoreToSide;
+//            case 4 -> eighthCenter - 8 * distanceFromCoreToCenter - distanceFromCoreToSide;
+//            case 5 -> eighthCenter - 8 * distanceFromCoreToCenter + distanceFromCoreToSide;
+//            case 6 -> eighthCenter - distanceFromCoreToCenter + 8 * distanceFromCoreToSide;
+//            case 7 -> eighthCenter - distanceFromCoreToCenter - 8 * distanceFromCoreToSide;
+//            case 8 -> eighthCenter + 8 * distanceFromCoreToCenter + distanceFromCoreToSide;
+//            default -> -1;
+//        };
+//
+//        return resultPos;
+//    }
+//
 }
