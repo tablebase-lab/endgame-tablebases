@@ -1,4 +1,4 @@
-package dev.michalrelich.verification;
+package dev.michalrelich.tablebase.verification;
 
 import JCB.api.ChessGame;
 import JCB.api.GaviotaAnalyzer;

@@ -1,7 +1,9 @@
 package dev.michalrelich;
 
+import dev.michalrelich.tablebase.three_piece.ThreePieceAlgorithm;
 import dev.michalrelich.tablebase.three_piece.ThreePieceConstants;
 import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
+import dev.michalrelich.tablebase.verification.Verification;
 
 public class Main {
 
@@ -18,8 +20,8 @@ public class Main {
     // todo: implement benchmarks, frontend
 
     static void main() {
-//        ThreePieceAlgorithm.fullThreePieceGenerator(); // creates the EGTB files, if the files are already there it empties them and creates them again
-//        Verification.gaviotaThreePieceCrossVerification(); // verifies the EGTB files
+        ThreePieceAlgorithm.fullThreePieceGenerator(); // creates the EGTB files, if the files are already there it empties them and creates them again
+        Verification.gaviotaThreePieceCrossVerification(); // verifies the EGTB files
 
         ThreePieceConstants.displayTablebaseStatistics(); // displays info about the endgames
 

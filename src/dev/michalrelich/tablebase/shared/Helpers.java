@@ -175,7 +175,7 @@ public class Helpers {
         return pos / length + pos % length == length - 1;
     }
 
-    // this is what happens when you code the first thing that comes to mind at 2am and are too stubborn to stop. Dr. Doofenshmirtz ahh contraption
+    // this is what happens when you code the first thing that comes to mind at 2am and are too stubborn to stop. Dr. Doofenshmirtz says hi
 
 //    public static int getFlippedPosByOne(int pos) {
 //        int[] centers = {3, 24, 32, 59, 60, 39, 31, 4};

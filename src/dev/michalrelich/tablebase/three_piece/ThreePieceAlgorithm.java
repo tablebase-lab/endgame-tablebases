@@ -202,7 +202,7 @@ public class ThreePieceAlgorithm {
 
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
             mappedByteBuffer = channel.map(
-                    FileChannel.MapMode.READ_WRITE, 0, 5 * 1024 * 1024) // 5 MiB
+                    FileChannel.MapMode.READ_WRITE, 0, 200 * 1024) // 200 KiB
                     .load();
         } catch (IOException e) {
             throw new RuntimeException();
