@@ -1,58 +1,90 @@
 
 # Endgame Tablebases
 
-An independent Java project exploring **endgame tablebases, retrograde analysis, efficient position indexing, and the mathematical structure of endgames across the chess family**.
+An independent Java project exploring **endgame tablebases, retrograde analysis, efficient position indexing, computational optimization, and the mathematical structure of endgames across the chess family**.
 
-I built the chess logic and the tablebase generator from scratch, without relying on an existing chess engine or tablebase library for generation. The resulting three-piece chess tablebase has been exhaustively cross-verified against Gaviota, an independent reference tablebase.
+I developed the chess logic and tablebase generator from scratch, without relying on an existing chess engine or tablebase generation library. The resulting three-piece chess tablebase has been exhaustively cross-verified against Gaviota, an independent reference tablebase.
 
-**Current status (December 2026):** I consider the three-piece Western chess tablebase itself finished. Generation, position lookup, and exhaustive verification are complete; the remaining work for this part of the project is formal performance benchmarking and an interactive frontend. The broader research project is ongoing.
+**Current status (December 2026):** I consider the three-piece Western chess tablebase backend finished. Generation, position lookup, exhaustive verification, and performance benchmarking are complete. The remaining work for this part of the project is the implementation of an interactive graphical interface in Java Swing and its subsequent adaptation into a website. Afterward, I intend to move on to three-piece endgames in chaturanga.
 
-## Results at a glance
+## Results at a Glance
 
 | Metric | Result |
 | --- | ---: |
 | Three-piece position configurations considered | 5,242,880 |
 | Legal positions | 3,891,168 |
+| Illegal positions | 1,351,712 |
 | Positions explicitly computed and stored | 285,553 |
-| Original position space excluded | 94.55% |
-| Reduction relative to all candidate positions | 18.36× |
-| Reduction relative to legal positions | 13.63× |
-| Gaviota cross-verification | 5,242,880 / 5,242,880 matches |
-| Verification discrepancies | 0 |
-| Longest forced checkmate | 28 full moves (56 plies), KPK |
-| Logical tablebase payload | 285,553 bytes (278.86 KiB) |
-| Historical estimated generation-time improvement | **Over 4,000×** |
+| Reduction relative to all candidate positions | 94.55% |
+| Reduction relative to legal positions | 92.66% |
+| Candidate position space reduction factor | 18.36× |
+| Gaviota cross-verification agreement | **100%** |
+| Verification discrepancies | **0** |
+| Longest forced checkmate | 28 moves (KPK) |
+| Logical tablebase payload | 278.86 KiB |
+| Logical storage per indexed position | 1 byte |
+| Median index precomputation time | 37.425 s |
+| Median generation time excluding precomputation | 30.130 s |
+| Median generation time including precomputation | **67.330 s** |
+| Measured indexing speedup (100,000 positions) | **6,448×** |
+| Precomputed indexing latency | Approximately 273 ns |
+| Equivalent precomputed indexing throughput | 3.66 million operations/s |
+| Indexing calls during complete generation | 23,390,981 |
+| Raw precomputed index array payload | 96 KiB |
+| Estimated precomputation break-even point | 21,255 operations |
+| Historical estimated generation speedup | **Approximately 18,600×** |
 
-The generation-time improvement reflects the development history of the project: the estimated runtime of an earlier implementation was approximately 348 hours, compared with under five minutes after reworking position indexing and eliminating redundant calculations. A formal, reproducible benchmark suite is still in progress.
+The historical generation speedup compares an estimated runtime of approximately 348 hours for the original implementation with the current measured median runtime of 67.330 seconds, including index precomputation.
+
+Although the historical speedup remains speculative, the experimentally measured indexing speedup of approximately 6,448×, together with other optimizations introduced throughout development, provides evidence that an overall improvement of this magnitude is computationally plausible.
+
+The historical speedup and the directly measured indexing speedup are distinct metrics. Their methodology and limitations are discussed in the performance section.
 
 ## Contents
 
-- [What is an endgame tablebase?](#what-is-an-endgame-tablebase)
-- [Scope and features](#scope-and-features)
-- [Position space and symmetry](#position-space-and-symmetry)
-- [Retrograde analysis](#retrograde-analysis)
-- [Position representation and indexing](#position-representation-and-indexing)
-- [Binary storage](#binary-storage)
-- [Distance-to-mate statistics](#distance-to-mate-statistics)
-- [Exhaustive verification](#exhaustive-verification)
-- [Performance and benchmarking](#performance-and-benchmarking)
-- [Getting started](#getting-started)
-- [Tutorial: using Main.java](#tutorial-using-mainjava)
-- [Repository structure](#repository-structure)
-- [Roadmap and research goals](#roadmap-and-research-goals)
-- [Acknowledgements and license](#acknowledgements-and-license)
+- [What Is an Endgame Tablebase?](#what-is-an-endgame-tablebase)
+- [Scope and Features](#scope-and-features)
+- [Position Space and Symmetry](#position-space-and-symmetry)
+- [Retrograde Analysis](#retrograde-analysis)
+- [Position Representation and Indexing](#position-representation-and-indexing)
+- [Binary Storage](#binary-storage)
+- [Distance-to-Mate Statistics](#distance-to-mate-statistics)
+- [Exhaustive Verification](#exhaustive-verification)
+- [Performance and Benchmarking](#performance-and-benchmarking)
+- [Getting Started](#getting-started)
+- [Tutorial: Using Main.java](#tutorial-using-mainjava)
+- [Repository Structure](#repository-structure)
+- [Roadmap and Research Goals](#roadmap-and-research-goals)
+- [Acknowledgements and License](#acknowledgements-and-license)
 
-## What is an endgame tablebase?
+## What Is an Endgame Tablebase?
 
-An **endgame tablebase (EGTB)** is a database of precomputed results for chess positions with a limited number of pieces. Rather than estimating the quality of a position, as a conventional chess evaluation function would, a tablebase records the result under optimal play within its rules and metric.
+An **endgame tablebase (EGTB)** is a database containing precomputed results for chess positions with a limited number of pieces.
 
-This project uses **distance to mate (DTM)**: the number of moves required to force checkmate when the winning side plays to achieve the shortest mate and the defending side plays to delay it as long as possible.
+Rather than estimating which side is better, as a conventional chess evaluation function would, a tablebase records the outcome of a position under optimal play within its ruleset and evaluation metric.
 
-A *ply* is one move by one player; a full move consists of two plies. Internally, the generation algorithm searches by ply, while the tablebase stores DTM in full moves, using `(plies + 1) / 2` with integer division.
+This project uses **distance to mate (DTM)**: the number of moves required to force checkmate when the winning side attempts to achieve the shortest possible mate and the defending side attempts to delay it as long as possible.
 
-The central computational challenge is that the number of possible positions grows rapidly with each additional piece. This project investigates how legality filtering, symmetry, efficient indexing, and compact storage can make exhaustive computation more practical.
+A *ply* represents one move by one player, whereas a full move consists of two plies. Internally, the generation algorithm searches through increasing mate distances in plies, while the tablebase stores DTM values in full moves using:
 
-## Scope and features
+```java
+(plies + 1) / 2
+```
+
+The number of possible chess positions grows rapidly as additional pieces are introduced. Consequently, generating and storing complete tablebases becomes a computational challenge involving several areas of computer science:
+
+- Exhaustive enumeration.
+- Graph-based and retrograde algorithms.
+- Minimax reasoning.
+- Combinatorics.
+- Symmetry reduction.
+- Efficient data representation.
+- Position indexing.
+- Memory and file-access optimization.
+
+This project investigates how these techniques can be combined to make exhaustive endgame computation more practical, while also providing a foundation for comparative research across games in the chess family.
+
+## Scope and Features
 
 The completed tablebase covers Western chess positions containing exactly three pieces: a white king, a black king, and one additional piece of either color.
 
@@ -64,165 +96,354 @@ The completed tablebase covers Western chess positions containing exactly three 
 | KBK / KKB | King and bishop against king | Automatically drawn |
 | KNK / KKN | King and knight against king | Automatically drawn |
 
-The implementation includes:
+The project currently includes:
 
-- Custom chess position representation and FEN conversion.
-- Position legality checking, legal move generation, check detection, pawn promotion, and en passant logic.
-- Retrograde generation of the queen, rook, and pawn tablebases.
-- Board-symmetry and color-equivalence reduction.
-- Conventional and precomputed position indexing.
-- Memory-mapped binary storage and position lookup.
-- Exhaustive verification against Gaviota, including positions outside the reduced representation.
-- An initial Java Swing chessboard viewer, with a complete interactive tablebase interface planned.
+- **Chess backend:** Custom position representation, legality checking, legal move generation, check detection, pawn promotion, and en passant logic.
+- **FEN conversion:** Conversion between standard Forsyth–Edwards Notation and the internal integer-array representation.
+- **Retrograde analysis:** Exhaustive generation of queen, rook, and pawn endgame tablebases.
+- **Symmetry reduction:** Board rotations, reflections, and color equivalence to eliminate redundant computation and storage.
+- **Position indexing:** Conventional sequential indexing and an optimized precomputed indexing approach.
+- **Binary storage:** Tablebase files accessed using Java's memory-mapped file functionality.
+- **Exhaustive verification:** Independent comparison of all 5,242,880 candidate configurations against Gaviota.
+- **Performance benchmarking:** Empirical measurement of generation time, indexing performance, and precomputation costs.
+- **Graphical interface:** An initial Java Swing chessboard viewer, with a complete interactive tablebase frontend planned.
 
-The tablebase is DTM-based, not a DTZ (distance-to-zeroing move) or rule-aware draw-claim tablebase. Castling rights and the half-move/full-move counters in FEN are ignored. It is not intended to serve as a general-purpose chess engine or a complete tablebase for positions with four or more pieces.
+The tablebase uses DTM rather than DTZ (distance to zeroing move). Castling rights and the half-move and full-move counters supplied in FEN are ignored.
 
-## Position space and symmetry
+The project is not intended to serve as a general-purpose chess engine or a complete tablebase for positions containing four or more pieces at its current stage.
 
-### Counting candidate positions
+## Position Space and Symmetry
 
-Before legality filtering or symmetry reduction, a three-piece configuration can be described by:
+### Counting Candidate Positions
 
-- 64 possible squares for each of the two kings and the additional piece;
-- five types of additional piece (queen, rook, bishop, knight, pawn);
-- two possible colors for that piece;
-- two possible sides to move.
+Before legality filtering or symmetry reduction, a three-piece chess position can be described by:
 
-This gives:
+- 64 possible squares for the white king.
+- 64 possible squares for the black king.
+- 64 possible squares for the additional piece.
+- Five possible additional piece types: queen, rook, bishop, knight, or pawn.
+- Two possible colors for the additional piece.
+- Two possible sides to move.
+
+The resulting candidate position space is:
 
 ```text
-64³ × 5 × 2 × 2 = 5,242,880 candidate configurations
+64³ × 5 × 2 × 2 = 5,242,880
 ```
 
-This count intentionally includes illegal configurations, such as pieces occupying the same square. The legality checker reduces it to 3,891,168 positions.
+This intentionally includes illegal configurations, such as overlapping pieces, adjacent kings, and positions violating other chess legality constraints.
 
-### Reducing the search space
+After legality filtering, the position space contains **3,891,168 legal configurations**.
 
-The generator uses three complementary reductions:
+### Symmetry Reduction
 
-1. **Eightfold board symmetry for pawnless endgames.** Rotations and reflections preserve the relevant queen and rook movement rules. The stronger side's king is restricted to a ten-square triangular representative region: a1–d1, b2–d2, c3–d3, and d4.
-2. **Twofold board symmetry for pawn endgames.** Because pawns have a direction of movement, only left/right reflection is used for same-color pawn positions, restricting the stronger side's king to files a–d.
-3. **Color and material equivalence.** Black-extra-piece positions are transformed into their white-extra-piece equivalents, with the appropriate rank reflection and side-to-move change. Bishop and knight endgames do not require explicit storage because neither material class can force mate against a lone king.
+A considerable portion of the position space consists of configurations that are mathematically equivalent under transformations of the chessboard.
 
-The symmetry transforms are implemented in [`Helpers.java`](src/dev/michalrelich/tablebase/shared/Helpers.java).
+The tablebase exploits these equivalences rather than independently computing and storing their results.
+
+#### Eightfold Symmetry in Pawnless Endgames
+
+In queen and rook endgames, rotations and reflections preserve the relevant movement rules.
+
+The stronger side's king can therefore be restricted to a ten-square triangular representative region:
+
+```text
+8  . . . . . . . .
+7  . . . . . . . .
+6  . . . . . . . .
+5  . . . . . . . .
+4  . . . X . . . .
+3  . . X X . . . .
+2  . X X X . . . .
+1  X X X X . . . .
+
+   a b c d e f g h
+```
+
+Positions outside this region are transformed into their corresponding representative positions before indexing and lookup.
+
+#### Twofold Symmetry in Pawn Endgames
+
+Pawn movement is directional, so arbitrary rotations and reflections do not preserve equivalent pawn positions.
+
+For same-color pawn endgames, the stronger side's king is restricted to the left half of the chessboard, using horizontal reflection across the central vertical axis.
+
+```text
+8  X X X X . . . .
+7  X X X X . . . .
+6  X X X X . . . .
+5  X X X X . . . .
+4  X X X X . . . .
+3  X X X X . . . .
+2  X X X X . . . .
+1  X X X X . . . .
+
+   a b c d e f g h
+```
+
+#### Color Equivalence
+
+Positions containing an additional black piece are transformed into corresponding white-extra-piece positions through color reversal and the appropriate board transformation.
+
+This removes the need to maintain separate tablebases for both colors.
+
+#### Automatically Drawn Material Classes
+
+King and bishop against king and king and knight against king cannot produce forced checkmate.
+
+Consequently, these endgames are handled directly as draws and do not require explicit tablebase storage.
+
+### Final Position Space
 
 | Position-space stage | Count | Share of original candidates |
 | --- | ---: | ---: |
-| All candidate configurations | 5,242,880 | 100.00% |
+| Original candidate configurations | 5,242,880 | 100.00% |
 | Legal configurations | 3,891,168 | 74.22% |
 | Illegal configurations | 1,351,712 | 25.78% |
 | Explicitly stored configurations | 285,553 | 5.45% |
 
-| Generated endgame | Stored positions |
+The explicitly generated tablebases contain:
+
+| Endgame | Stored positions |
 | --- | ---: |
 | KQK | 57,557 |
 | KRK | 62,320 |
 | KPK | 165,676 |
 | **Total** | **285,553** |
 
-Overall, the generator explicitly computes only **5.45% of all candidate configurations**, or **7.34% of all legal configurations**. This represents a 94.55% reduction relative to the original candidate space and a 92.66% reduction relative to the legal position space. These figures reflect the combined effects of the reductions, rather than board symmetry alone.
+Through the combined effects of legality filtering, board symmetry, color equivalence, and the exclusion of automatically drawn material classes, only **5.45% of the original candidate position space** requires explicit computation and storage.
 
-The counts are recorded in [`ThreePieceConstants.java`](src/dev/michalrelich/tablebase/three_piece/ThreePieceConstants.java). They can also be regenerated using `KXKPositions(int pieceInt)` and `threePieceLegalEndgameCount()`.
+This corresponds to:
 
-## Retrograde analysis
+- **94.55% reduction** relative to the original candidate position space.
+- **92.66% reduction** relative to the legal position space.
+- Approximately **18.36× fewer entries** than the original candidate count.
+- Approximately **13.63× fewer entries** than the legal position count.
 
-Retrograde analysis solves positions by working backward from known outcomes. Instead of repeatedly searching forward from each position until a mate is found, the generator uses already-solved successor positions to determine the results of additional positions.
+These reductions describe the combined effects of the techniques above, rather than the effect of board symmetry alone.
 
-The algorithm implemented in [`ThreePieceAlgorithm.java`](src/dev/michalrelich/tablebase/three_piece/ThreePieceAlgorithm.java) proceeds in stages:
+The symmetry transformations are implemented in [`Helpers.java`](src/dev/michalrelich/tablebase/shared/Helpers.java).
 
-1. Prepare zero-initialized binary files and map them into memory.
-2. Generate KQK, followed by KRK and KPK. Pawn endgames depend on the previously generated queen and rook results because a pawn can promote.
-3. Enumerate legal, symmetry-reduced positions and identify positions where checkmate can be delivered in one ply.
-4. Iterate through increasing mate distances, using the results already recorded in the tablebase.
-5. Store newly solved distances as full moves at their corresponding position indices.
+The position counts and statistical methods are contained in [`ThreePieceConstants.java`](src/dev/michalrelich/tablebase/three_piece/ThreePieceConstants.java).
 
-On the winning side's turn, finding a continuation with the required known mate distance is sufficient. On the defending side's turn, the generator must establish that the relevant legal continuations do not escape the known winning region. This is the minimax principle underlying the retrograde process.
+## Retrograde Analysis
 
-The generator searches through mate distances up to **64 plies**. The longest forced mate found within the three-piece tablebase is **56 plies (28 moves)** in KPK. Promotions to a queen or rook use the corresponding solved tablebase; bishop and knight promotions are treated as draws in the three-piece setting.
+Retrograde analysis solves positions by working backward from known outcomes.
 
-## Position representation and indexing
+Rather than independently searching forward from every possible position until checkmate is reached, the generator uses already-solved successor positions to determine the results of additional positions.
 
-### Integer-array representation
+The implementation is contained in [`ThreePieceAlgorithm.java`](src/dev/michalrelich/tablebase/three_piece/ThreePieceAlgorithm.java).
 
-The chess backend uses a custom integer-array representation. For a three-piece position, the layout is:
+The generation process consists of the following stages:
+
+1. Prepare zero-initialized binary tablebase files.
+2. Initialize the necessary position-indexing data.
+3. Enumerate legal, symmetry-reduced positions.
+4. Identify positions in which checkmate can be delivered in one ply.
+5. Iterate through increasing mate distances.
+6. Determine additional solved positions using previously computed results.
+7. Store the resulting DTM values at their corresponding position indices.
+
+The algorithm follows the minimax principle underlying distance-to-mate computation:
+
+- The winning side attempts to minimize the distance to checkmate.
+- The defending side attempts to maximize the distance to checkmate or escape into a drawn position.
+
+The generator searches through mate distances up to **64 plies**.
+
+The longest forced checkmate encountered in the three-piece tablebase is **28 full moves**, occurring in KPK.
+
+### Generation Dependencies
+
+The endgames are generated in the following order:
 
 ```text
-[turn, enPassantColumn, whiteKing, blackKing, whiteExtraPieceCount, encodedExtraPiece]
+KQK → KRK → KPK
+```
+
+Queen and rook endgames are generated first because the pawn endgame depends on their results when a pawn promotes.
+
+Promotion to a queen or rook allows the generator to retrieve the corresponding result from an already-generated tablebase. Promotion to a bishop or knight is treated as drawn within the three-piece setting.
+
+## Position Representation and Indexing
+
+### Internal Position Representation
+
+The chess backend uses a custom integer-array representation.
+
+For a three-piece position, the array has the following structure:
+
+```text
+[
+    sideToMove,
+    enPassantColumn,
+    whiteKingPosition,
+    blackKingPosition,
+    whiteExtraPieceCount,
+    encodedExtraPiece
+]
 ```
 
 | Field | Encoding |
 | --- | --- |
-| Side to move | `1` = White, `2` = Black |
-| En passant column | `0`–`7` for files a–h; `8` for none |
-| Square | `0` = a1, `63` = h8 |
-| White extra-piece count | `1` if the extra piece is white, `0` if black |
-| Additional piece | `100 × pieceType + square` |
+| Side to move | `1` for White, `2` for Black |
+| En passant column | `0`–`7` for files a–h, `8` for none |
+| Square | `0` for a1 through `63` for h8 |
+| White extra-piece count | `1` if the additional piece is white, `0` otherwise |
+| Encoded additional piece | `100 × pieceType + square` |
 
-The piece type codes are `1` for queen, `2` for rook, `3` for bishop, `4` for knight, and `5` for pawn. White non-king pieces precede black non-king pieces in the general representation.
+Piece types are encoded as follows:
 
-For example, the FEN `8/8/8/k7/8/K7/6P1/8 b - - 0 1` is represented as:
+| Piece | Integer identifier |
+| --- | ---: |
+| Queen | 1 |
+| Rook | 2 |
+| Bishop | 3 |
+| Knight | 4 |
+| Pawn | 5 |
+
+For example, the following FEN:
 
 ```text
-[2, 8, 16, 32, 1, 514]
+8/8/8/k7/8/K7/6P1/8 b - - 0 1
+```
+
+is represented internally as:
+
+```java
+int[] position = {2, 8, 16, 32, 1, 514};
 ```
 
 This describes Black to move, no en passant square, a white king on a3, a black king on a5, and a white pawn on g2.
 
-FEN parsing and serialization are provided by [`FENConversion.java`](src/dev/michalrelich/engine/boardconversions/FENConversion.java). The underlying constants are defined in [`Constants.java`](src/dev/michalrelich/engine/backend/Constants.java).
+FEN parsing and serialization are implemented in [`FENConversion.java`](src/dev/michalrelich/engine/boardconversions/FENConversion.java).
 
-### Conventional indexing
+### Conventional Position Indexing
 
-`ThreePieceTablebaseLookup.retrieveIndexByPosition()` enumerates legal representative positions in a deterministic order until it reaches the requested position. The index is the number of preceding valid positions in that ordering.
+The conventional indexing method is:
 
-### Precomputed indexing
-
-Repeatedly enumerating the entire preceding position space is expensive during retrograde analysis, which requires a large number of successor-position lookups.
-
-[`IndexPrecomputer.java`](src/dev/michalrelich/tablebase/three_piece/IndexPrecomputer.java) precomputes starting offsets for each combination of endgame type, side to move, black king square, and additional-piece square.
-
-```text
-indexes[3][2][64][64]
+```java
+retrieveIndexByPosition(position, pieceInt);
 ```
 
-This contains **24,576 integer offsets**, corresponding to **96 KiB** of raw integer data, excluding Java array overhead. When retrieving a position, the algorithm can jump to the relevant offset and search only the remaining possible white king squares, rather than starting from the beginning of the tablebase.
+It enumerates legal representative positions in a deterministic order until the requested position is reached.
 
-This is a time–space trade-off: a one-time initialization cost and additional memory are exchanged for faster repeated position-index calculations. Both indexing methods remain available in [`ThreePieceTablebaseLookup.java`](src/dev/michalrelich/tablebase/three_piece/ThreePieceTablebaseLookup.java), making a direct empirical comparison possible.
+The resulting index corresponds to the number of valid positions preceding the requested position.
 
-## Binary storage
+Although this approach allows positions to be represented by contiguous indices without storing every position explicitly, repeatedly enumerating the preceding position space is computationally expensive.
 
-Each explicitly stored position occupies one byte at its calculated index. The three generated data files are included in the repository and accessed through Java's `MappedByteBuffer` and `FileChannel` APIs.
+This becomes particularly significant during retrograde analysis, where millions of successor-position index calculations are required.
 
-| File | Logical DTM payload | Mapped file length |
+### Precomputed Position Indexing
+
+To eliminate most of the redundant enumeration, I implemented a precomputed position-indexing method:
+
+```java
+retrievePrecomputedIndexByPosition(position, pieceInt);
+```
+
+The implementation precomputes starting index offsets for each combination of:
+
+- Generated endgame type.
+- Side to move.
+- Black king position.
+- Additional piece position.
+
+The resulting multidimensional array has the following dimensions:
+
+```java
+int[3][2][64][64]
+```
+
+It contains:
+
+```text
+3 × 2 × 64 × 64 = 24,576 integer entries
+```
+
+Since each Java integer occupies four bytes:
+
+```text
+24,576 × 4 = 98,304 bytes = 96 KiB
+```
+
+The raw integer payload of the precomputed array is therefore **96 KiB**, excluding Java array and object overhead.
+
+Instead of enumerating all preceding positions, the precomputed method retrieves the relevant starting offset and searches only the remaining possible white king positions.
+
+| Property | Conventional indexing | Precomputed indexing |
+| --- | --- | --- |
+| Initial precomputation | Not required | Required |
+| Search starting point | Beginning of the position space | Precomputed offset |
+| Remaining enumeration | Depends on target position | Bounded local search |
+| Additional index storage | None | 96 KiB raw payload |
+| Measured latency (largest benchmark) | 1.761 ms | 273.1 ns |
+
+This represents a **time–space trade-off**: a relatively small additional memory requirement and a one-time initialization cost are exchanged for substantially faster subsequent index calculations.
+
+The precomputation logic is contained in [`IndexPrecomputer.java`](src/dev/michalrelich/tablebase/three_piece/IndexPrecomputer.java).
+
+Both indexing implementations remain available in [`ThreePieceTablebaseLookup.java`](src/dev/michalrelich/tablebase/three_piece/ThreePieceTablebaseLookup.java), allowing their performance to be compared directly.
+
+## Binary Storage
+
+Each explicitly stored position occupies one byte at its calculated tablebase index.
+
+The data files are accessed using Java's `MappedByteBuffer` and `FileChannel` APIs, allowing indexed access to the binary tablebase contents.
+
+| Endgame | Logical DTM payload | Actual mapped file length |
 | --- | ---: | ---: |
-| [`KQK.bin`](data/three_piece/KQK/KQK.bin) | 57,557 B | 200 KiB |
-| [`KRK.bin`](data/three_piece/KRK/KRK.bin) | 62,320 B | 200 KiB |
-| [`KPK.bin`](data/three_piece/KPK/KPK.bin) | 165,676 B | 200 KiB |
-| **Total** | **285,553 B (278.86 KiB)** | **600 KiB** |
+| KQK | 57,557 bytes | 200 KiB |
+| KRK | 62,320 bytes | 200 KiB |
+| KPK | 165,676 bytes | 200 KiB |
+| **Total** | **285,553 bytes** | **600 KiB** |
 
-The logical payload is the number of indexed entries multiplied by one byte. The actual binary file lengths are larger because the implementation maps a fixed 200 KiB region per endgame. The two measurements describe different aspects of storage efficiency.
+The total logical tablebase payload is:
 
-## Distance-to-mate statistics
+```text
+285,553 bytes ≈ 278.86 KiB
+```
 
-The following results were extracted from the populated portions of the three binary files included in the repository. Trailing bytes outside the indexed position range are excluded.
+The actual binary files are larger because the implementation uses fixed-size memory-mapped regions of 200 KiB per endgame.
+
+The logical tablebase payload and actual file length are therefore distinct measurements.
+
+The generated files are available in:
+
+- [`data/three_piece/KQK/`](data/three_piece/KQK/)
+- [`data/three_piece/KRK/`](data/three_piece/KRK/)
+- [`data/three_piece/KPK/`](data/three_piece/KPK/)
+
+The distributed tablebase files can be queried without regenerating them.
+
+## Distance-to-Mate Statistics
+
+The following statistics were extracted from the populated portions of the three generated binary tablebase files. Trailing bytes outside the indexed position ranges are excluded.
 
 | Statistic | KQK | KRK | KPK |
 | --- | ---: | ---: | ---: |
 | Indexed positions | 57,557 | 62,320 | 165,676 |
 | Positive DTM entries | 53,912 | 58,821 | 111,282 |
 | Zero-valued entries | 3,645 | 3,499 | 54,394 |
-| Mean positive DTM (moves) | 6.05 | 10.71 | 11.26 |
+| Mean positive DTM | 6.05 | 10.71 | 11.26 |
 | Most frequent positive DTM | 7 | 14 | 10 |
-| Maximum DTM (moves) | 10 | 16 | 28 |
+| Maximum DTM | 10 | 16 | 28 |
 | Entries at maximum DTM | 16 | 851 | 5 |
 
-KPK contains the largest number of indexed positions and the longest forced mate among the three generated endgames. Unlike the queen and rook endgames, its outcomes also depend on pawn movement and promotion.
+All DTM values are expressed in full moves.
 
-These statistics describe the **symmetry-reduced stored entries**, not the distribution of every legal position. Zero-valued entries include drawn and already-terminal positions; they should not be interpreted directly as a draw count. A future comparative study will use the complete legal position space and explicitly classify outcomes.
+KPK contains both the largest number of explicitly stored positions and the longest forced mate among the three generated endgames.
+
+These statistics describe the symmetry-reduced stored position set, rather than the complete legal position space. Consequently, their distributions should not be interpreted as symmetry-weighted distributions of all legal chess positions.
+
+Zero-valued entries include drawn and already-terminal positions and should not be interpreted directly as a count of drawn positions.
+
+A future comparative study of Western chess and chaturanga will explicitly classify outcomes across the complete legal position space.
 
 <details>
-<summary>Full DTM frequency distribution (stored entries)</summary>
+<summary><strong>Full Distance-to-Mate Frequency Distribution</strong></summary>
 
-| DTM (full moves) | KQK | KRK | KPK |
+| DTM | KQK | KRK | KPK |
 | ---: | ---: | ---: | ---: |
 | 0 | 3,645 | 3,499 | 54,394 |
 | 1 | 581 | 314 | 49 |
@@ -256,153 +477,641 @@ These statistics describe the **symmetry-reduced stored entries**, not the distr
 
 </details>
 
-## Exhaustive verification
+## Exhaustive Verification
 
-A complete tablebase should be validated against an independent implementation, rather than relying solely on internally generated results or selected test positions.
+Correctness is particularly important for endgame tablebases because a tablebase is intended to provide exact results rather than heuristic evaluations.
 
-I cross-verified the three-piece tablebase against **Gaviota**, using the Java Chess Base (JCB) library included in `libs/`. Neither Gaviota nor JCB is used to generate my tablebase.
+Instead of relying exclusively on internal testing or selected example positions, I exhaustively cross-verified the three-piece tablebase against **Gaviota**, an independent endgame tablebase.
 
-[`Verification.java`](src/dev/michalrelich/verification/Verification.java) enumerates the entire original space without exploiting board symmetries or equivalent colors. It includes:
+The reference tablebase is accessed through the Java Chess Base (JCB) library.
 
-- All five additional-piece types, including bishop and knight endgames.
-- Both colors of the additional piece and both sides to move.
-- Legal and illegal candidate configurations.
-- DTM comparison after converting Gaviota's ply-based distance into full moves.
+Neither Gaviota nor JCB is used to generate the results contained in my tablebase. They are used exclusively for independent verification.
 
-The comparison uses the absolute Gaviota DTM value, so the distance comparison is independent of the sign convention used by the reference library. It also checks agreement on the acceptance or rejection of candidate positions.
+The verification implementation is contained in [`Verification.java`](src/dev/michalrelich/verification/Verification.java).
 
-### Verification results
+### Verification Methodology
+
+The verification enumerates the original candidate position space without applying the symmetry reductions used during generation.
+
+It therefore considers:
+
+- All five additional piece types.
+- Both possible colors of the additional piece.
+- Both possible sides to move.
+- All possible square combinations.
+- Legal and illegal candidate positions.
+- Positions outside the explicitly stored symmetry-reduced representation.
+
+Gaviota's ply-based DTM values are converted to full moves before comparison. The absolute reference value is used for the distance comparison, independently of Gaviota's sign convention.
+
+The verification also checks agreement concerning the acceptance or rejection of candidate configurations.
+
+### Verification Results
 
 | Metric | Result |
 | --- | ---: |
-| Candidate positions compared | 5,242,880 |
+| Candidate configurations compared | 5,242,880 |
+| Legal configurations | 3,891,168 |
+| Illegal configurations | 1,351,712 |
+| Material/color combinations | 10 |
 | Matching results | 5,242,880 |
-| Discrepancies | 0 |
+| Discrepancies | **0** |
 | Agreement | **100%** |
 
-There are ten material/color configurations in the verification, each containing 524,288 candidates. The console displays the matching-position count for every configuration, followed by the overall result.
+The entire three-piece candidate position space was successfully cross-verified with zero discrepancies under the implemented legality and full-move DTM comparison criteria.
 
-The verification establishes agreement under the implemented legality and full-move DTM comparison criteria. The integer-array-to-FEN converter supplies the reference input, so its correctness is assumed in this validation. The verification code and required reference data are included for reproducibility.
+The comparison assumes the correctness of the position-to-FEN conversion used to supply positions to the reference implementation.
 
-## Performance and benchmarking
+The verification provides independent evidence that the generator, position indexing, symmetry transformations, promotion handling, and tablebase lookup produce results consistent with Gaviota under the tested metric.
 
-### Historical performance improvement
+## Performance and Benchmarking
 
-One of the largest computational improvements came from reworking position indexing and removing redundant calculations during tablebase generation.
+The performance benchmarking phase of the three-piece Western chess tablebase is complete.
 
-| Implementation stage | Generation time |
-| --- | ---: |
-| Earlier implementation (estimated) | Approximately 348 hours |
-| Current optimized implementation (reported) | Under 5 minutes |
-| Historical estimated speedup | **Over 4,000×** |
+The experiments investigate:
 
-Using the five-minute upper bound and the earlier estimate gives an indicative ratio of `348 × 60 / 5 = 4,176`. This is a historical estimated improvement, not a controlled benchmark of the isolated indexing methods.
+1. Complete tablebase generation time.
+2. Generation time for individual endgames.
+3. Index precomputation time.
+4. Conventional versus precomputed position indexing.
+5. The practical significance of precomputation during retrograde analysis.
 
-### Formal benchmarks in progress
+The generation and indexing experiments were conducted separately.
 
-The remaining performance experiments will quantify the current implementation on a specified test environment:
+### Benchmark Environment
 
-| Benchmark | Planned measurement |
+| Component | Specification |
 | --- | --- |
-| Complete tablebase generation | Wall-clock time, including setup and initialization |
-| Individual endgame generation | KQK, KRK, KPK generation times separately |
-| Conventional vs. precomputed indexing | Latency per operation and speedup for identical workloads |
-| Index initialization | One-time precomputation cost |
+| Processor | AMD Ryzen 7 8840HS |
+| Reported processor frequency | 3.30 GHz |
+| Installed RAM | 16 GB |
+| Usable RAM | 13.8 GB |
+| Graphics | Integrated AMD Radeon 780M |
+| Reported graphics memory | 2 GB |
+| Storage capacity | 954 GB |
+| Operating system | Windows, 64-bit |
+| System architecture | x64 |
+| Java distribution | Eclipse Temurin |
+| Java version | 25.0.3 |
+| IDE | IntelliJ IDEA Community Edition 2024.2.0.2 |
 
-For generation, the planned methodology is to measure independent runs in fresh JVM processes. For the indexing comparison, both methods will be tested against identical legal representative positions with a fixed random seed, JVM warmup, repeated measurement rounds, and consumed return values. Median runtimes, hardware specifications, JVM version and settings will accompany the results.
+The primary generation measurements were collected through IntelliJ IDEA on a laptop connected to AC power with adequate cooling.
 
-I also intend to quantify the break-even point at which the time saved by precomputed indexing offsets its initialization cost:
+Preliminary executions were performed before the measured runs to bring the hardware into a warmed operating state.
 
-```text
-break-even lookups = initialization time /
-                     (conventional lookup time − precomputed lookup time)
+Each measured generation was executed in a new JVM process.
+
+Consequently, the benchmark is described as a **fresh-JVM generation benchmark**, rather than a cold-hardware or cold-operating-system-cache benchmark.
+
+### Fresh-JVM Generation Benchmark
+
+Five independent generation runs were conducted.
+
+Each run began with uninitialized precomputed indices and a fresh JVM process. No deliberate JVM warmup was performed within the measured process before index initialization.
+
+Index precomputation was timed separately from the individual generation stages.
+
+All five measurements were retained without outlier exclusion.
+
+The reported combined runtime is the sum of the explicitly timed index precomputation and generation stages. It does not claim to include JVM launch time, file preparation, or other potentially untimed setup operations.
+
+#### Generation Results
+
+| Generation stage | Mean (s) | Median (s) | Minimum (s) | Maximum (s) | Sample SD (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Index precomputation | 37.363 | 37.425 | 36.894 | 37.842 | 0.345 |
+| KQK | 4.599 | 4.630 | 4.511 | 4.652 | 0.061 |
+| KRK | 4.825 | 4.805 | 4.720 | 4.977 | 0.094 |
+| KPK | 20.773 | 20.699 | 20.549 | 21.238 | 0.272 |
+| Generation excluding precomputation | 30.197 | 30.130 | 29.885 | 30.696 | 0.342 |
+| **Generation including precomputation** | **67.560** | **67.330** | **67.023** | **68.538** | **0.623** |
+
+The complete measured generation process, including index precomputation, takes a median of **67.330 seconds**.
+
+The combined runtime exhibited a sample coefficient of variation of approximately **0.923%**, indicating consistent performance across the five independent measurements.
+
+Index precomputation accounts for approximately 55.3% of the mean combined runtime.
+
+KPK generation accounts for approximately 68.8% of the mean generation runtime when precomputation is excluded.
+
+<details>
+<summary><strong>Raw Fresh-JVM Generation Measurements</strong></summary>
+
+All values are in seconds.
+
+| Run | Precomputation | KQK | KRK | KPK | Generation only | Combined |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 37.8417421 | 4.6521995 | 4.8053110 | 21.2382942 | 30.6958047 | 68.5375468 |
+| 2 | 36.8935057 | 4.6304325 | 4.7999269 | 20.6994041 | 30.1297635 | 67.0232692 |
+| 3 | 37.2264478 | 4.5105459 | 4.8252598 | 20.5487746 | 29.8845803 | 67.1110281 |
+| 4 | 37.4273593 | 4.5607566 | 4.7195541 | 20.6227963 | 29.9031070 | 67.3304663 |
+| 5 | 37.4247301 | 4.6416811 | 4.9771659 | 20.7542079 | 30.3730549 | 67.7977850 |
+
+</details>
+
+### Conventional vs. Precomputed Position Indexing
+
+One of the most significant computational optimizations introduced during development was the implementation of precomputed position indexing.
+
+To quantify its effect, I compared the performance of:
+
+```java
+ThreePieceTablebaseLookup.retrieveIndexByPosition()
 ```
 
-All durations in this calculation must use the same units. The final timing tables will be added once these measurements are complete.
+and:
 
-## Getting started
+```java
+ThreePieceTablebaseLookup.retrievePrecomputedIndexByPosition()
+```
+
+The experiment was conducted using workloads of 100, 1,000, 10,000, and 100,000 randomly generated positions.
+
+Five measurement rounds were performed for each workload size. All five rounds were retained without outlier exclusion.
+
+Index precomputation was excluded from the timed indexing operations and measured separately in the generation experiment.
+
+The speedup is calculated as:
+
+```text
+Speedup = Median conventional runtime / Median precomputed runtime
+```
+
+#### Indexing Benchmark Results
+
+| Number of positions | Median precomputed time (s) | Median conventional time (s) | Speedup |
+| ---: | ---: | ---: | ---: |
+| 100 | 0.0000416 | 0.1739069 | 4,180× |
+| 1,000 | 0.0003864 | 2.3961994 | 6,201× |
+| 10,000 | 0.0026711 | 17.6387193 | 6,604× |
+| 100,000 | 0.0273121 | 176.1044325 | **6,448×** |
+
+For the largest workload, conventional indexing required approximately 176.104 seconds, whereas precomputed indexing required approximately 27.312 milliseconds.
+
+This corresponds to a directly measured indexing speedup of approximately **6,448×**, excluding the one-time initialization cost.
+
+#### Per-Operation Performance
+
+Based on the median measurements for the 100,000-position workload:
+
+| Metric | Conventional | Precomputed |
+| --- | ---: | ---: |
+| Measured average latency | 1.761 ms | 273.1 ns |
+| Equivalent operations per second | 568 | 3.66 million |
+
+The precomputed indexing method therefore increases the equivalent indexing throughput from hundreds to millions of operations per second under the measured conditions.
+
+These per-operation values are derived from the recorded workload timings and may include benchmark measurement overhead. They should not be interpreted as isolated CPU instruction latencies.
+
+<details>
+<summary><strong>Raw Indexing Benchmark Measurements</strong></summary>
+
+All values are in seconds.
+
+#### 100 Random Positions
+
+| Test | Precomputed | Conventional |
+| ---: | ---: | ---: |
+| 1 | 0.0000416 | 0.1721865 |
+| 2 | 0.0000577 | 0.2465149 |
+| 3 | 0.0000453 | 0.2474071 |
+| 4 | 0.0000405 | 0.1739069 |
+| 5 | 0.0000320 | 0.1161375 |
+
+#### 1,000 Random Positions
+
+| Test | Precomputed | Conventional |
+| ---: | ---: | ---: |
+| 1 | 0.0002810 | 1.1435083 |
+| 2 | 0.0003900 | 2.4204483 |
+| 3 | 0.0004174 | 2.4968548 |
+| 4 | 0.0002127 | 1.2413034 |
+| 5 | 0.0003864 | 2.3961994 |
+
+#### 10,000 Random Positions
+
+| Test | Precomputed | Conventional |
+| ---: | ---: | ---: |
+| 1 | 0.0033244 | 23.0908102 |
+| 2 | 0.0026246 | 17.6387193 |
+| 3 | 0.0027004 | 17.6584597 |
+| 4 | 0.0026711 | 17.5995055 |
+| 5 | 0.0016877 | 12.1704171 |
+
+#### 100,000 Random Positions
+
+| Test | Precomputed | Conventional |
+| ---: | ---: | ---: |
+| 1 | 0.0242418 | 176.0123930 |
+| 2 | 0.0327649 | 244.6943174 |
+| 3 | 0.0273121 | 176.1044325 |
+| 4 | 0.0261710 | 256.8885556 |
+| 5 | 0.0289493 | 174.6241757 |
+
+</details>
+
+#### Benchmark Variability
+
+The conventional indexing measurements exhibited noticeable variation between experimental rounds.
+
+For the 100,000-position workload, conventional indexing times ranged from approximately 174.624 seconds to 256.889 seconds.
+
+Possible contributing factors include:
+
+- Differences in randomly generated workloads.
+- CPU temperature and sustained clock frequency.
+- Operating-system scheduling.
+- Garbage collection.
+- JVM optimization state.
+- Other hardware and software operating conditions.
+
+The exact contributions of these factors were not independently isolated.
+
+Rather than selectively excluding slower measurements, all five final experimental rounds are reported, and medians are used as the primary performance statistic.
+
+The reported speedups are therefore empirical measurements under the specified experimental conditions, rather than hardware-independent performance guarantees.
+
+### Indexing Frequency During Generation
+
+To determine how frequently the precomputed indexing method is utilized during actual tablebase generation, I temporarily instrumented the method with a call counter.
+
+A separate complete generation recorded:
+
+```text
+23,390,981 calls
+```
+
+to the precomputed indexing method.
+
+Given the 285,553 explicitly stored positions, this corresponds to approximately:
+
+```text
+23,390,981 / 285,553 ≈ 81.91 indexing calls per stored entry
+```
+
+| Metric | Result |
+| --- | ---: |
+| Explicitly stored tablebase entries | 285,553 |
+| Precomputed indexing calls | 23,390,981 |
+| Average indexing calls per stored entry | 81.91 |
+
+The instrumentation was performed separately from the timed benchmarks to avoid introducing counting overhead into the performance measurements.
+
+This experiment demonstrates that position indexing is not merely an occasional operation during generation, but a frequently executed component of the retrograde analysis process.
+
+### Time–Space Trade-off and Precomputation Break-Even Point
+
+The precomputed indexing approach introduces two primary costs:
+
+- A raw integer-array payload of 96 KiB.
+- A median one-time initialization time of approximately 37.425 seconds.
+
+These costs must be considered when evaluating the practical benefit of the indexing optimization.
+
+The break-even point is the number of indexing operations required for the accumulated time savings to offset the initialization cost.
+
+It can be estimated using:
+
+```text
+N = T_initialization / (T_conventional - T_precomputed)
+```
+
+Using the median measurements for the 100,000-position workload:
+
+```text
+T_initialization = 37.4247301 seconds
+
+T_conventional = 176.1044325 / 100,000
+               = 0.001761044325 seconds
+
+T_precomputed = 0.0273121 / 100,000
+              = 0.000000273121 seconds
+```
+
+The resulting break-even point is approximately:
+
+```text
+N ≈ 21,255 indexing operations
+```
+
+| Metric | Result |
+| --- | ---: |
+| Raw index array payload | 96 KiB |
+| Median initialization cost | 37.425 s |
+| Estimated break-even point | 21,255 operations |
+| Actual indexing calls during generation | 23,390,981 |
+| Actual call count relative to break-even | Approximately 1,100× |
+
+The actual number of indexing calls during generation exceeds the estimated break-even point by approximately **1,100 times**.
+
+This provides a quantitative explanation of why index precomputation is beneficial despite its relatively substantial initialization cost.
+
+### Estimated Cumulative Indexing Cost
+
+Using the measured average indexing latencies, it is possible to estimate the cumulative cost of performing the 23,390,981 indexing operations observed during generation.
+
+| Cost | Conventional indexing | Precomputed indexing |
+| --- | ---: | ---: |
+| Indexing operations | Approximately 41,193 s | 6.389 s |
+| Initialization | Not required | 37.425 s |
+| Combined indexing cost | Approximately 11.44 hours | 43.81 s |
+
+The estimated cumulative indexing speedup, when the one-time initialization cost is included, is approximately:
+
+```text
+41,192.55 / 43.81 ≈ 940×
+```
+
+Without the initialization cost, the corresponding indexing speedup remains approximately 6,448×.
+
+These figures are **extrapolated indexing costs**, not directly measured total generation runtimes.
+
+The extrapolation assumes that the average indexing costs observed in the randomly generated benchmark workloads are representative of the indexing operations performed during actual retrograde analysis.
+
+The actual generation workload may have a different position distribution, so the extrapolated conventional indexing runtime should be interpreted as an indicative estimate rather than a directly established runtime.
+
+### Historical Performance Improvement
+
+One of the most significant challenges during the development of this project was the computational cost of the original generation implementation.
+
+The estimated generation runtime of the original implementation was approximately:
+
+```text
+348 hours ≈ 14.5 days
+```
+
+Through successive algorithmic and implementation-level optimizations, the estimated generation runtime was initially reduced to under five minutes.
+
+Using five minutes as the comparison point:
+
+```text
+348 × 3,600 / 300 = 4,176
+```
+
+This corresponds to an estimated historical speedup of over **4,000×**.
+
+Following further development and formal benchmarking, the current median measured runtime, including index precomputation, is 67.330 seconds.
+
+Using this measurement:
+
+```text
+348 × 3,600 / 67.3304663 ≈ 18,607
+```
+
+This corresponds to an updated historical estimated speedup of approximately **18,600×**.
+
+| Implementation stage | Generation runtime |
+| --- | ---: |
+| Original implementation (estimated) | Approximately 348 hours |
+| Earlier optimized implementation (reported) | Under 5 minutes |
+| Current implementation (measured median) | 67.330 s |
+
+#### Why an Improvement of This Magnitude Is Plausible
+
+Index precomputation was not the only optimization introduced throughout the development of the project.
+
+Other optimizations included changes to file-access mechanisms, the elimination of redundant computations, and changes to how frequently required results were retrieved during generation.
+
+The directly measured indexing speedup of approximately 6,448× demonstrates that substantial performance improvements can be achieved by eliminating repeated position enumeration.
+
+Furthermore, the instrumented generation experiment established that the precomputed indexing method is called more than 23 million times during a complete generation.
+
+Together, these measurements demonstrate that indexing optimization affects a heavily utilized component of the generation algorithm.
+
+Combined with the other algorithmic and file-access optimizations introduced throughout development, the indexing results provide evidence that the previously estimated 4,000× improvement and the updated estimate of approximately 18,600× are computationally plausible.
+
+**Nevertheless, the historical generation speedup remains speculative.**
+
+The original 348-hour runtime was estimated rather than measured through a complete execution of the original implementation. A controlled, end-to-end comparison between the original and current implementations was not performed.
+
+The indexing benchmark therefore supports the plausibility of the historical improvement but does not independently establish its precise magnitude. Individual optimization speedups cannot simply be multiplied to obtain a total speedup without accounting for their interaction and their contribution to the original runtime.
+
+The following metrics should be distinguished:
+
+| Metric | Result | Classification |
+| --- | ---: | --- |
+| Indexing speedup | 6,448× | Directly measured comparison |
+| Cumulative indexing speedup including initialization | Approximately 940× | Extrapolated |
+| Earlier historical generation speedup | Over 4,000× | Historical estimate |
+| Updated historical generation speedup | Approximately 18,600× | Historical estimate |
+| Current generation runtime including precomputation | 67.330 s | Directly measured |
+
+I consider the directly measured indexing comparison and current generation benchmark to be the primary quantitative performance results of the project.
+
+The historical estimates provide context for the development process and the magnitude of the computational challenges encountered during the original implementation.
+
+### Supplementary Warm-JVM Generation Benchmark
+
+In addition to the fresh-JVM generation benchmark, I conducted an experiment in which the tablebase was repeatedly generated within the same JVM process.
+
+The tablebase contents were reset between iterations, while the precomputed indices remained initialized.
+
+Ten measured generation runs were recorded.
+
+The warm-JVM generation experiment is supplementary to the primary fresh-JVM benchmark.
+
+<details>
+<summary><strong>Warm-JVM Generation Results and Raw Measurements</strong></summary>
+
+| Stage | Mean (s) | Median (s) | Minimum (s) | Maximum (s) |
+| --- | ---: | ---: | ---: | ---: |
+| KQK | 5.049 | 5.027 | 4.951 | 5.309 |
+| KRK | 5.203 | 5.181 | 5.112 | 5.480 |
+| KPK | 24.056 | 23.913 | 23.866 | 24.501 |
+| **Generation only** | **34.308** | **34.136** | **34.052** | **34.889** |
+
+The total generation time exhibited a sample standard deviation of approximately 0.319 seconds and a coefficient of variation of approximately 0.93%.
+
+#### Raw Measurements
+
+| Run | KQK | KRK | KPK | Generation only |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 5.3090922 | 5.2306789 | 24.3496933 | 34.8894644 |
+| 2 | 5.0331682 | 5.4800501 | 24.2534723 | 34.7666906 |
+| 3 | 4.9939653 | 5.1844685 | 23.8821445 | 34.0605783 |
+| 4 | 5.1022165 | 5.1440085 | 23.9054812 | 34.1517062 |
+| 5 | 5.0032961 | 5.1935649 | 23.8664756 | 34.0633366 |
+| 6 | 4.9632114 | 5.1117642 | 24.5013072 | 34.5762828 |
+| 7 | 5.0318019 | 5.1624944 | 24.1127528 | 34.3070491 |
+| 8 | 4.9514737 | 5.2099858 | 23.8900773 | 34.0515368 |
+| 9 | 5.0782733 | 5.1318622 | 23.8794733 | 34.0896088 |
+| 10 | 5.0228680 | 5.1770076 | 23.9195827 | 34.1194583 |
+
+The warm-JVM generation times were slightly higher than the generation-only measurements obtained during the fresh-JVM experiment.
+
+This does not necessarily indicate that JVM warmup reduces performance. The experiments were conducted under different hardware operating conditions and JVM execution histories.
+
+Additionally, index precomputation itself executes Java code and may warm up methods shared with the generation algorithm.
+
+Sustained CPU load, temperature, clock frequency, garbage collection, and other runtime conditions may contribute to the observed difference.
+
+The two experiments therefore do not constitute a controlled comparison of JVM warmup alone.
+
+I use the fresh-JVM benchmark as the primary generation benchmark because it more closely represents the normal use case of generating a tablebase once.
+
+</details>
+
+### Reproducing the Benchmarks
+
+The benchmark implementation is contained in:
+
+```text
+src/dev/michalrelich/tablebase/benchmarks/Benchmarks.java
+```
+
+The relevant benchmark methods can be called from `Main.java`.
+
+For reproducible performance measurements:
+
+- Use a consistent Java distribution and version.
+- Keep JVM flags and hardware power settings consistent.
+- Avoid unnecessary background computational workloads.
+- Maintain adequate cooling.
+- Execute fresh-JVM generation measurements in independent JVM processes.
+- Initialize the precomputed indices before measuring steady-state indexing performance.
+- Compare indexing methods using identical valid representative positions.
+- Warm up the actual indexing workloads before collecting steady-state measurements.
+- Consume the returned index values to avoid dead code elimination.
+- Preserve individual measurements rather than reporting only the fastest run.
+
+Elapsed time is measured using Java's `System.nanoTime()`.
+
+The generation benchmark requires resetting the tablebase contents. Existing data files should be backed up if their current contents need to be preserved.
+
+The exact random seed, indexing warmup count, complete JVM flags, and all measurement-loop boundaries are not recorded in this results summary.
+
+## Getting Started
 
 ### Requirements
 
-- Java Development Kit **25** (the project was configured with Temurin 25).
-- Git to clone the repository, or a downloaded copy of the source.
-- IntelliJ IDEA or another Java IDE, or the command-line tools included in the JDK.
-- The bundled `libs/JCB.jar`, which is required to compile the verification class, and the bundled `gaviota/` reference data for exhaustive verification.
+- Java Development Kit **25**.
+- Git, or a downloaded copy of the repository.
+- IntelliJ IDEA or another Java IDE, or the Java command-line tools.
+- The bundled `libs/JCB.jar` library for compiling and running the verification functionality.
+- The bundled Gaviota reference data for exhaustive cross-verification.
 
-The generated tablebase files are already included. You do not need to regenerate them just to look up a position.
+The generated binary tablebase files are already included in the repository.
 
-### Clone the repository
+It is therefore not necessary to regenerate the tablebases before performing position lookups.
+
+### Cloning the Repository
 
 ```bash
 git clone https://github.com/tablebase-lab/endgame-tablebases.git
 cd endgame-tablebases
 ```
 
-Always run the program with the **repository root as its working directory** so that the relative `data/` and `gaviota/` paths resolve correctly. The program opens the tablebase files in read/write mode, so the directory must be writable.
+The repository root should be used as the working directory when running the application.
 
-### Option A: IntelliJ IDEA
+The project accesses its tablebase and verification data through relative file paths, so launching it from another working directory may prevent the required files from being located.
 
-1. Open the repository root as a Java project.
+The tablebase files must also be writable because the current implementation accesses them through read/write memory mappings.
+
+### Running Through IntelliJ IDEA
+
+1. Open the repository as a Java project.
 2. Set the project SDK and language level to Java 25.
-3. Mark `src/` as a Sources Root if it is not already configured.
-4. Add `libs/JCB.jar` as a project/module library if it is not already recognized.
-5. Open `src/dev/michalrelich/Main.java` and run `Main` with the project root as the working directory.
+3. Mark `src/` as a Sources Root if necessary.
+4. Add `libs/JCB.jar` as a project library if it is not automatically recognized.
+5. Open `src/dev/michalrelich/Main.java`.
+6. Enable the desired operation in the `main()` method.
+7. Run the application with the repository root as the working directory.
 
-### Option B: command line
+### Running From the Command Line
 
-From the repository root, on Linux or macOS:
+The application can also be compiled and executed without IntelliJ IDEA.
 
-```bash
-mkdir -p out
-find src -name '*.java' > sources.txt
-javac -encoding UTF-8 -cp libs/JCB.jar -d out @sources.txt
-java -cp "out:libs/JCB.jar" dev.michalrelich.Main
-```
+#### Windows PowerShell
 
-On Windows (PowerShell):
+From the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Force out | Out-Null
-$sources = Get-ChildItem src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+
+$sources = Get-ChildItem src -Recurse -Filter *.java |
+    ForEach-Object { $_.FullName }
+
 javac -encoding UTF-8 -cp libs/JCB.jar -d out $sources
+
 java -cp "out;libs/JCB.jar" dev.michalrelich.Main
 ```
 
-These commands compile the Java backend and run the console entry point; the interactive frontend is not required for the tutorial below.
+#### Linux and macOS
 
-## Tutorial: using Main.java
+From the repository root:
 
-[`Main.java`](src/dev/michalrelich/Main.java) is the central entry point for the project. It provides examples of the main operations: displaying statistics, probing positions, regenerating the tablebase, and verifying it against Gaviota.
+```bash
+mkdir -p out
 
-The current default entry point prints tablebase statistics and looks up three example positions. The generator and verification calls are commented out so that they do not run automatically.
+find src -name '*.java' > sources.txt
 
-### 1. Display tablebase statistics
+javac -encoding UTF-8 -cp libs/JCB.jar -d out @sources.txt
+
+java -cp "out:libs/JCB.jar" dev.michalrelich.Main
+```
+
+JCB is used for Gaviota verification, rather than tablebase generation or ordinary position indexing.
+
+## Tutorial: Using Main.java
+
+[`Main.java`](src/dev/michalrelich/Main.java) acts as the central entry point of the project.
+
+The main operations can be accessed by calling their corresponding methods inside `main()`.
+
+The currently enabled method calls determine which operations are performed when the application is executed.
+
+### 1. Display Tablebase Statistics
+
+Import:
+
+```java
+import dev.michalrelich.tablebase.three_piece.ThreePieceConstants;
+```
+
+Inside `main()`:
 
 ```java
 ThreePieceConstants.displayTablebaseStatistics();
 ```
 
-This prints the total candidate and legal position counts, the number of indexed positions in each generated endgame, and the resulting position-space reductions.
+This displays information about the three-piece position space, including position counts and the number of explicitly stored positions.
 
-### 2. Look up a position using FEN
+### 2. Look Up a Position Using FEN
 
-Use `ThreePieceTablebaseLookup.retrieveResultByFen()` with a valid three-piece FEN string. For example:
+Import:
 
 ```java
-String fen = "8/8/8/k7/8/K7/6P1/8 b - - 0 1";
-int dtm = ThreePieceTablebaseLookup.retrieveResultByFen(fen);
-System.out.println("Mate in " + dtm + " moves for White.");
+import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
 ```
 
-The expected result is `28`. In this position, Black is to move and White can force checkmate in 28 full moves.
+Inside `main()`:
 
-FEN describes the board rank by rank, followed by the side to move, castling rights, en passant square, half-move clock, and full-move number. Use positions with exactly two kings and one additional piece. For three-piece probes, `- - 0 1` is the appropriate standard suffix for no castling rights and no en passant target, with default move counters.
+```java
+String FEN = "8/8/8/k7/8/K7/6P1/8 b - - 0 1";
 
-Positive stored DTM values represent a forced mate by the side with the additional material. For the white-material examples below, that side is White. For color-reversed positions, interpret the mate distance in conjunction with the color of the additional piece. Zero indicates no positive mate distance (for example, drawn or already-terminal positions).
+int result =
+        ThreePieceTablebaseLookup.retrieveResultByFen(FEN);
 
-### 3. Try the longest mates
+System.out.println(
+        FEN + " --> mate in " + result + " moves (for white)."
+);
+```
 
-The three examples included in `Main.java` are the maximum-DTM examples for each generated endgame:
+The expected result is:
+
+```text
+28
+```
+
+This position is an example of a maximum-DTM pawn endgame.
+
+Although Black is to move, White can force checkmate in 28 full moves under optimal play.
+
+The FEN convenience method uses conventional position indexing.
+
+### 3. Experiment With the Longest Forced Mates
+
+The three following FEN positions represent examples of maximum-DTM positions for each explicitly generated endgame.
 
 | Endgame | FEN | Expected DTM |
 | --- | --- | ---: |
@@ -410,79 +1119,163 @@ The three examples included in `Main.java` are the maximum-DTM examples for each
 | KRK | `8/8/8/8/8/2k5/1R6/K7 w - - 0 1` | 16 |
 | KPK | `8/8/8/k7/8/K7/6P1/8 b - - 0 1` | 28 |
 
-Change the FEN string to another legal three-piece position to experiment with the tablebase.
+These examples can be queried directly:
 
-### 4. Use the precomputed lookup path
+```java
+String[] examples = {
+        "8/8/3k4/8/8/8/6Q1/7K w - - 0 1",
+        "8/8/8/8/8/2k5/1R6/K7 w - - 0 1",
+        "8/8/8/k7/8/K7/6P1/8 b - - 0 1"
+};
 
-For repeated position queries, the integer-array API exposes a choice between conventional and precomputed indexing:
+for (String FEN : examples) {
+    int result =
+            ThreePieceTablebaseLookup.retrieveResultByFen(FEN);
+
+    System.out.println(
+            FEN + " --> mate in " + result + " moves (for white)."
+    );
+}
+```
+
+The expected DTM results are 10, 16, and 28 respectively.
+
+Other legal three-piece FEN positions can be substituted for these examples.
+
+### 4. Look Up Positions Using Precomputed Indexing
+
+For repeated position queries, the integer-array API allows the use of precomputed indexing.
+
+Import:
 
 ```java
 import dev.michalrelich.engine.boardconversions.FENConversion;
+import dev.michalrelich.tablebase.three_piece.IndexPrecomputer;
 import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
 ```
 
-Inside `main()`:
+Initialize the precomputed index array:
 
 ```java
-String fen = "8/8/3k4/8/8/8/6Q1/7K w - - 0 1";
-int[] position = FENConversion.toIntArr(fen);
-int pieceType = position[5] / 100;
-
-int dtm = ThreePieceTablebaseLookup.retrieveResultByPosition(
-        position, pieceType, true);
-System.out.println(dtm);
+int[][][][] indexes = IndexPrecomputer.indexes;
 ```
 
-Pass `true` to select precomputed indexing or `false` for conventional indexing. The first use of the precomputed path initializes the offset array; subsequent queries reuse it within the same JVM. The FEN convenience method uses conventional indexing.
+The first access to the static array triggers index precomputation if it has not already been initialized within the current JVM.
 
-For repeated calls involving color normalization, parse a fresh position array or pass a copy of the original array.
+Then query a position:
 
-### 5. Regenerate the complete three-piece tablebase
+```java
+String FEN = "8/8/3k4/8/8/8/6Q1/7K w - - 0 1";
 
-> **Note:** Generation resets the existing binary tablebase files before rebuilding them. Keep a backup if you want to preserve the distributed data or previous experimental results.
+int[] position = FENConversion.toIntArr(FEN);
 
-Add the following import at the top of `Main.java`:
+int pieceType = position[5] / 100;
+
+int result =
+        ThreePieceTablebaseLookup.retrieveResultByPosition(
+                position,
+                pieceType,
+                true
+        );
+
+System.out.println(result);
+```
+
+The final boolean parameter determines the indexing approach:
+
+| Parameter | Indexing approach |
+| --- | --- |
+| `true` | Precomputed indexing |
+| `false` | Conventional indexing |
+
+For repeated queries involving color normalization, a fresh position array or a copy of the original array can be supplied for each lookup.
+
+Precomputed indexing is particularly useful when a large number of positions must be queried within the same JVM process.
+
+For occasional individual position lookups, conventional indexing avoids the initial precomputation cost.
+
+### 5. Generate the Complete Three-Piece Tablebase
+
+Import:
 
 ```java
 import dev.michalrelich.tablebase.three_piece.ThreePieceAlgorithm;
 ```
 
-Uncomment the generation call inside `main()`:
+Inside `main()`:
 
 ```java
 ThreePieceAlgorithm.fullThreePieceGenerator();
 ```
 
-Run `Main`. The console reports the endgame being generated and the mate depth currently being searched. Generation proceeds in the order KQK → KRK → KPK, and the output is written to the three `data/three_piece/` subdirectories.
+This generates the complete three-piece tablebase.
 
-### 6. Run exhaustive Gaviota verification
+The endgames are generated in the order:
 
-Add the verification import:
+```text
+KQK → KRK → KPK
+```
+
+Progress information is displayed in the console during generation.
+
+The resulting binary data is written to the corresponding subdirectories of `data/three_piece/`.
+
+**Important:** Generating the tablebase resets the existing binary tablebase contents before rebuilding them. Back up the data files if their existing contents need to be preserved.
+
+### 6. Perform Exhaustive Gaviota Verification
+
+Import:
 
 ```java
 import dev.michalrelich.verification.Verification;
 ```
 
-Uncomment the verification call inside `main()`:
+Inside `main()`:
 
 ```java
 Verification.gaviotaThreePieceCrossVerification();
 ```
 
-The program uses the bundled Gaviota reference files and compares every candidate three-piece position. It reports per-endgame match counts, prints the details of any discrepancies, and ends with the aggregate comparison result.
+This compares all 5,242,880 candidate three-piece configurations against Gaviota.
 
-The expected final counts are:
+The verification reports the number of matching configurations and displays information about any discrepancies.
+
+The expected final results are:
 
 ```text
-Total positions compared: 5242880
-Total positions matched:  5242880
+Total configurations compared: 5,242,880
+Total matching configurations: 5,242,880
+Discrepancies: 0
+Agreement: 100%
 ```
 
-Verification can be run against the distributed files without regenerating them. If both generation and verification are enabled, verification runs after generation completes.
+These are the expected aggregate results, not necessarily the exact formatting of the console output.
 
-### 7. Example Main.java with all operations
+Verification can be performed using the binary tablebases already included in the repository.
 
-The following is a standalone entry-point example using the existing project methods. Enable generation or verification individually when needed.
+Regeneration is not required.
+
+### 7. Run Performance Benchmarks
+
+The benchmarking functionality is available through the benchmark class:
+
+```java
+import dev.michalrelich.tablebase.benchmarks.Benchmarks;
+```
+
+Enable the desired generation or indexing benchmark method in `Main.java`.
+
+For fresh-JVM generation benchmarking, launch the program independently for each measured run.
+
+Repeatedly invoking the generation benchmark within the same JVM would retain initialized static fields and JVM optimization state, and would therefore represent a different experimental condition.
+
+For indexing benchmarks, index precomputation should occur before the timed steady-state measurements.
+
+The methodology and results of the completed experiments are documented in the [Performance and Benchmarking](#performance-and-benchmarking) section.
+
+### 8. Example Main.java
+
+The following example demonstrates the central tablebase operations.
 
 ```java
 package dev.michalrelich;
@@ -493,91 +1286,212 @@ import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
 import dev.michalrelich.verification.Verification;
 
 public class Main {
+
     static void main() {
+
+        // Generate the complete tablebase.
         // ThreePieceAlgorithm.fullThreePieceGenerator();
+
+        // Exhaustively verify the tablebase.
         // Verification.gaviotaThreePieceCrossVerification();
 
+        // Display tablebase statistics.
         ThreePieceConstants.displayTablebaseStatistics();
 
+        // Example positions.
+
         String[] examples = {
-            "8/8/3k4/8/8/8/6Q1/7K w - - 0 1",
-            "8/8/8/8/8/2k5/1R6/K7 w - - 0 1",
-            "8/8/8/k7/8/K7/6P1/8 b - - 0 1"
+                "8/8/3k4/8/8/8/6Q1/7K w - - 0 1",
+                "8/8/8/8/8/2k5/1R6/K7 w - - 0 1",
+                "8/8/8/k7/8/K7/6P1/8 b - - 0 1"
         };
 
-        for (String fen : examples) {
-            int dtm = ThreePieceTablebaseLookup.retrieveResultByFen(fen);
-            System.out.printf("%s --> mate in %d moves for White%n", fen, dtm);
+        for (String FEN : examples) {
+
+            int result =
+                    ThreePieceTablebaseLookup.retrieveResultByFen(FEN);
+
+            System.out.println(
+                    FEN + " --> mate in " + result + " moves (for white)."
+            );
         }
     }
 }
 ```
 
-## Repository structure
+Uncomment the desired generation or verification method when needed.
+
+## Repository Structure
 
 ```text
 endgame-tablebases/
+│
 ├── src/dev/michalrelich/
-│   ├── Main.java                         Console entry point
+│   │
+│   ├── Main.java
+│   │
 │   ├── engine/
-│   │   ├── backend/                      Chess rules and constants
-│   │   │   ├── helper/                   Check detection and helpers
-│   │   │   ├── move/                     Move generation and pawn moves
-│   │   │   └── positioncheck/            Position legality checks
-│   │   ├── boardconversions/             FEN and board conversions
-│   │   ├── exceptions/                  Board-related exceptions
-│   │   └── frontend/                    Board and piece models, Swing viewer
+│   │   ├── backend/
+│   │   │   ├── helper/
+│   │   │   ├── move/
+│   │   │   └── positioncheck/
+│   │   ├── boardconversions/
+│   │   ├── exceptions/
+│   │   └── frontend/
+│   │
 │   ├── tablebase/
-│   │   ├── shared/                      Symmetry and shared utilities
+│   │   ├── benchmarks/
+│   │   │   └── Benchmarks.java
+│   │   │
+│   │   ├── shared/
+│   │   │   └── Helpers.java
+│   │   │
 │   │   └── three_piece/
-│   │       ├── ThreePieceAlgorithm.java  Retrograde generation
+│   │       ├── ThreePieceAlgorithm.java
 │   │       ├── ThreePieceTablebaseLookup.java
-│   │       ├── IndexPrecomputer.java     Precomputed index offsets
-│   │       ├── ThreePieceConstants.java  Counts and statistics
-│   │       └── FileZeroPopulator.java    Binary file preparation
+│   │       ├── IndexPrecomputer.java
+│   │       ├── ThreePieceConstants.java
+│   │       └── FileZeroPopulator.java
+│   │
 │   └── verification/
-│       └── Verification.java            Exhaustive Gaviota comparison
-├── data/three_piece/                    Generated tablebases
-│   ├── KQK/KQK.bin
-│   ├── KRK/KRK.bin
-│   └── KPK/KPK.bin
-├── gaviota/                             Independent reference tablebases
-├── libs/                                JCB library and its license
+│       └── Verification.java
+│
+├── data/
+│   └── three_piece/
+│       ├── KQK/
+│       │   └── KQK.bin
+│       ├── KRK/
+│       │   └── KRK.bin
+│       └── KPK/
+│           └── KPK.bin
+│
+├── gaviota/
+├── libs/
 ├── LICENSE.txt
 └── README.md
 ```
 
-## Roadmap and research goals
+| Directory | Purpose |
+| --- | --- |
+| `engine/` | Chess rules, legal move generation, position handling, and graphical components |
+| `engine/boardconversions/` | Conversion between chess position representations |
+| `tablebase/three_piece/` | Three-piece generation, indexing, storage, and lookup |
+| `tablebase/shared/` | Symmetry transformations and shared tablebase utilities |
+| `tablebase/benchmarks/` | Performance benchmarking |
+| `verification/` | Independent Gaviota cross-verification |
+| `data/` | Generated tablebase files |
+| `gaviota/` | Reference tablebase data |
+| `libs/` | External verification library and associated licensing information |
 
-I consider the three-piece Western chess backend finished, except for its formal benchmarking and frontend. My next steps are:
+## Roadmap and Research Goals
 
-- [x] Implement the chess logic and legal position handling.
-- [x] Generate the complete three-piece tablebase with symmetry and color reductions.
-- [x] Implement position indexing and lookup.
-- [x] Exhaustively cross-verify the three-piece results against Gaviota.
-- [ ] Finish the formal performance benchmarks and publish reproducible results.
+I consider the three-piece Western chess tablebase backend and its performance benchmarking finished.
+
+The remaining work for the Western chess three-piece tablebase is primarily concerned with making it accessible and interactive.
+
+The broader objective of the project is to investigate endgames across different games in the chess family.
+
+### Project Roadmap
+
+#### Western Chess: Three-Piece Tablebase
+
+- [x] Implement the chess backend from scratch.
+- [x] Implement custom position representation.
+- [x] Implement legal move generation and position legality checking.
+- [x] Generate the KQK tablebase.
+- [x] Generate the KRK tablebase.
+- [x] Generate the KPK tablebase.
+- [x] Handle automatically drawn material classes.
+- [x] Implement board symmetry and color-equivalence reductions.
+- [x] Implement conventional position indexing.
+- [x] Implement precomputed position indexing.
+- [x] Implement binary storage and memory-mapped file access.
+- [x] Implement position lookup.
+- [x] Exhaustively cross-verify the complete three-piece tablebase against Gaviota.
+- [x] Benchmark complete tablebase generation.
+- [x] Benchmark individual endgame generation.
+- [x] Benchmark conventional and precomputed indexing.
+- [x] Investigate the time–space trade-off of index precomputation.
+- [x] Document the completed implementation and benchmark results.
+
+#### Frontend Development
+
 - [ ] Implement a complete interactive graphical interface using Java Swing.
-- [ ] Adapt the interactive interface into a website, making the tablebase accessible through a browser.
-- [ ] Move on to generating three-piece endgame tablebases for **chaturanga**.
+- [ ] Allow users to construct and query three-piece positions interactively.
+- [ ] Display the tablebase results through a graphical chessboard.
+- [ ] Adapt the interactive interface into a website.
+- [ ] Make the tablebase accessible through a web browser.
 
-### Comparative research across the chess family
+#### Chaturanga and Comparative Research
 
-The longer-term motivation of this project is to investigate how the rules of different chess-family games influence their endgames. Chaturanga, an early Indian ancestor of modern chess, is the next game I intend to study.
+- [ ] Define the specific historical chaturanga ruleset used for computation.
+- [ ] Implement the required chaturanga-specific chess logic.
+- [ ] Generate three-piece chaturanga endgame tablebases.
+- [ ] Analyze the resulting endgame outcome distributions.
+- [ ] Compare the three-piece endgames of Western chess and chaturanga.
+- [ ] Investigate the proportion of drawn positions in both games.
+- [ ] Document the findings and research methodology.
 
-I want to compare the proportion of drawn positions in Western chess and chaturanga, initially for three-piece endgames and eventually for four-piece endgames. My initial hypothesis is that chaturanga will produce a larger proportion of draws. This is a hypothesis, not a conclusion; the aim is to test it using exhaustive computation. Since the historical rules of chaturanga are not known with complete certainty, the comparison will specify the exact ruleset used.
+#### Longer-Term Objectives
 
-Other longer-term interests include exploring xiangqi and writing up the findings of these comparisons.
+- [ ] Investigate four-piece tablebases for Western chess and chaturanga.
+- [ ] Extend the comparative research to more complex material configurations.
+- [ ] Investigate scalable storage and generation techniques for five-piece tablebases.
+- [ ] Explore additional games in the chess family, including xiangqi.
+- [ ] Produce a research write-up presenting the comparative findings.
 
-I am also interested in scaling the Western chess implementation to five-piece tablebases. Under my proposed storage scheme, I estimate that these could require roughly 100 GB at one byte per position, or about 25 GB for a two-bit-per-position outcome-only representation. These are projections, not completed five-piece results, and two-bit outcome storage would not preserve the full DTM values.
+### Comparative Research Across the Chess Family
 
-Ultimately, I want this project to serve both as an exploration of efficient exhaustive algorithms and as a computational tool for comparing the mathematical properties of games in the chess family.
+The longer-term motivation of this project is not simply to generate Western chess tablebases, but to investigate how differences in game rules affect the mathematical properties of endgames.
 
-## Acknowledgements and license
+After completing the graphical interface and website for the Western chess tablebase, I intend to move on to **chaturanga**, an early Indian ancestor of modern chess.
 
-The chess backend, tablebase generation, indexing, storage, and lookup implementation were developed independently from scratch. Gaviota provides the external reference results; the bundled JCB library is used to access those results during cross-verification.
+I want to investigate questions such as:
+
+- How do differences in piece movement affect endgame outcomes?
+- What proportion of legal positions are theoretically drawn?
+- How does mating material differ between games in the chess family?
+- How do distance-to-mate distributions differ between comparable material configurations?
+- How does the complexity of endgame generation change under different rulesets?
+- Which computational techniques can be transferred between different chess variants?
+
+My initial hypothesis is that **chaturanga will produce a larger proportion of drawn endgame positions than Western chess**.
+
+This is currently a hypothesis rather than an established conclusion.
+
+The aim is to investigate it through exhaustive computational analysis rather than selected examples or heuristic reasoning.
+
+Because the historical rules of chaturanga are not known with complete certainty, the exact ruleset used for generation and comparison will be explicitly documented.
+
+### Four-Piece and Five-Piece Tablebases
+
+Another longer-term objective is to investigate the computational challenges involved in generating tablebases containing additional pieces.
+
+The position space grows considerably as pieces are added, making indexing, storage, memory consumption, and generation efficiency increasingly important.
+
+Under my proposed storage scheme, I estimate that five-piece chess tablebases could require approximately:
+
+| Storage representation | Estimated storage requirement |
+| --- | ---: |
+| One byte per position | Approximately 100 GB |
+| Two bits per position | Approximately 25 GB |
+
+The two-bit representation would encode outcomes rather than preserve complete DTM information.
+
+These figures are projections based on a proposed storage scheme, rather than measurements from completed five-piece tablebases.
+
+Ultimately, I would like to explore how the computational techniques developed throughout this project can be adapted to increasingly complex endgame spaces.
+
+## Acknowledgements and License
+
+The chess backend, position representation, retrograde generation algorithm, position indexing, symmetry transformations, binary storage, and lookup implementation were developed independently from scratch.
+
+Gaviota provides the independent reference tablebase used for exhaustive cross-verification.
+
+The bundled Java Chess Base (JCB) library is used to access the Gaviota reference data.
+
+Neither external implementation is used to generate the results contained in my own tablebase.
 
 - Project license: [MIT License](LICENSE.txt).
-- Bundled JCB library: [JCB license](libs/JCB-LICENSE.txt).
-- Gaviota reference tablebase files: [`gaviota/`](gaviota/).
-
-The project remains an independent programming and research effort; external reference data is used for validation, not for generating the project's own tablebase values.
+- JCB license: [JCB-LICENSE.txt](libs/JCB-LICENSE.txt).
+- Gaviota reference data: [`gaviota/`](gaviota/).
