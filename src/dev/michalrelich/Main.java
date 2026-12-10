@@ -1,9 +1,6 @@
 package dev.michalrelich;
 
-import dev.michalrelich.tablebase.three_piece.ThreePieceAlgorithm;
-import dev.michalrelich.tablebase.three_piece.ThreePieceConstants;
-import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
-import dev.michalrelich.tablebase.verification.Verification;
+import dev.michalrelich.tablebase.benchmarks.Benchmarks;
 
 public class Main {
 
@@ -20,28 +17,27 @@ public class Main {
     // todo: implement benchmarks, frontend
 
     static void main() {
-        ThreePieceAlgorithm.fullThreePieceGenerator(); // creates the EGTB files, if the files are already there it empties them and creates them again
-        Verification.gaviotaThreePieceCrossVerification(); // verifies the EGTB files
+//        ThreePieceAlgorithm.fullThreePieceGenerator(); // creates the EGTB files, if the files are already there it empties them and creates them again
+//        Verification.gaviotaThreePieceCrossVerification(); // verifies the EGTB files
 
-        ThreePieceConstants.displayTablebaseStatistics(); // displays info about the endgames
+//        ThreePieceConstants.displayTablebaseStatistics(); // displays info about the endgames
 
-        // Examples of position lookups
-
-        String FEN = "8/8/8/k7/8/K7/6P1/8 b - - 0 1"; // longest KPK checkmate
-        int result = ThreePieceTablebaseLookup.retrieveResultByFen(FEN);
-        System.out.println(FEN + " --> mate in " + result + " moves (for white).");
-
-        String FEN2 = "8/8/8/8/8/2k5/1R6/K7 w - - 0 1"; // longest KRK checkmate
-        int result2 = ThreePieceTablebaseLookup.retrieveResultByFen(FEN2);
-        System.out.println(FEN2 + " --> mate in " + result2 + " moves (for white).");
-
-        String FEN3 = "8/8/3k4/8/8/8/6Q1/7K w - - 0 1"; // longest KQK checkmate
-        int result3 = ThreePieceTablebaseLookup.retrieveResultByFen(FEN3);
-        System.out.println(FEN3 + " --> mate in " + result3 + " moves (for white).");
-
-//        Benchmarks.tablebaseBenchmark();
+//        // Examples of position lookups
 //
-//        System.out.println(Benchmarks.fullTablebaseGeneration);
-//        System.out.println(Benchmarks.tablebaseGenerationPerEndgame);
+//        String FEN = "8/8/8/k7/8/K7/6P1/8 b - - 0 1"; // longest KPK checkmate
+//        int result = ThreePieceTablebaseLookup.retrieveResultByFen(FEN);
+//        System.out.println(FEN + " --> mate in " + result + " moves (for white).");
+//
+//        String FEN2 = "8/8/8/8/8/2k5/1R6/K7 w - - 0 1"; // longest KRK checkmate
+//        int result2 = ThreePieceTablebaseLookup.retrieveResultByFen(FEN2);
+//        System.out.println(FEN2 + " --> mate in " + result2 + " moves (for white).");
+//
+//        String FEN3 = "8/8/3k4/8/8/8/6Q1/7K w - - 0 1"; // longest KQK checkmate
+//        int result3 = ThreePieceTablebaseLookup.retrieveResultByFen(FEN3);
+//        System.out.println(FEN3 + " --> mate in " + result3 + " moves (for white).");
+
+//        Benchmarks.warmedUpTablebaseBenchmarks();
+//        Benchmarks.coldTablebaseBenchmark();
+        Benchmarks.measureIndexMethods();
     }
 }
