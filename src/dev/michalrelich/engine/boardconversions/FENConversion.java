@@ -1,8 +1,10 @@
 package dev.michalrelich.engine.boardconversions;
 
 import dev.michalrelich.engine.backend.Constants;
+import dev.michalrelich.engine.backend.helper.GaussHelper;
 import dev.michalrelich.engine.backend.positioncheck.PositionCheck;
 import dev.michalrelich.engine.exceptions.InvalidBoardException;
+import dev.michalrelich.engine.frontend.Board;
 
 import java.util.Arrays;
 import java.util.NavigableSet;
@@ -162,6 +164,10 @@ public class FENConversion {
         FEN.append( " 0 1");
 
         return FEN.toString();
+    }
+
+    public static Board FENToBoard(String FEN) {
+        return GaussFunction.inverse(GaussHelper.longFromArr(toIntArr(FEN)));
     }
 
     public static String toRowString(NavigableSet<FENBoard.FENPiece> set) {
