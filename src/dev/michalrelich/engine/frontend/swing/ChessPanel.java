@@ -32,6 +32,8 @@ public class ChessPanel extends JPanel {
 
     public ChessPanel() {
 
+        setBackground(new Color(192, 192, 192));
+
         try {
         boardImage = ImageIO.read(Objects.requireNonNull(
                 this.getClass().getResource("/dev/michalrelich/engine/frontend/resources/board.png")));
@@ -71,6 +73,10 @@ public class ChessPanel extends JPanel {
         pieces.add(new PieceImage(image,
                 IMAGE_MARGIN + BOARD_EDGE_MARGIN + 40 * addX,
                 IMAGE_MARGIN + BOARD_EDGE_MARGIN + 40 * addY));
+    }
+
+    public void clearBoard() {
+        pieces.clear();
     }
 
     @Override
