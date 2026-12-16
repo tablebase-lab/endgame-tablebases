@@ -1,13 +1,12 @@
 package dev.michalrelich.engine.frontend;
 
 import dev.michalrelich.engine.backend.Constants;
+import dev.michalrelich.engine.backend.helper.ExtractMoveThreePiece;
 import dev.michalrelich.engine.backend.move.MoveGenerator;
 import dev.michalrelich.engine.boardconversions.FENConversion;
 import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class ThreePieceEGTBOutput {
 
@@ -39,23 +38,36 @@ public class ThreePieceEGTBOutput {
         throw new RuntimeException();
     }
 
-    public static Map<String, String> threeBestMoves(String FEN) {
+    public static Map<String, Integer> threeBestMoves(String FEN) {
         int[] arr = FENConversion.toIntArr(FEN);
 
         int[][] moves = MoveGenerator.generateMoves(arr);
-        List<int[]> bestPositions = new ArrayList<>(4);
+        LinkedHashMap<String, Integer> bestMoves = new LinkedHashMap<>();
 
         int sideMultiplier = arr[Constants.TURN_INDEX] == 1 ? 1 : -1;
 
         int bestResult = -1000 * sideMultiplier; // arbitrary number
-        for (int[] position : moves) {
+        for (int i = 0; i < moves.length; i++) {
+            int[] position = moves[i];
+            if (position[0] == 0) break;
             if (arr[Constants.TURN_INDEX] == 1) {
-                if (ThreePieceTablebaseLookup.retrieveResultByPosition(position,
-                        position[Constants.DELIMITER_INDEX + 1] / 100, false) >= bestResult) {
-//                    bestPositions.
+
+                if (Constants.skipNonPositionIndex(i)) continue;
+
+                int pieceInt = position[Constants.DELIMITER_INDEX + 1] / 100;
+                int result = ThreePieceTablebaseLookup.retrieveResultByPosition(position, pieceInt, false);
+
+                if (result >= bestResult) {
+
+                    bestMoves.putFirst(ExtractMoveThreePiece.extractMove(arr, position), result);
+
+                    if (bestMoves.size() >= 4) {
+                        String key = new ArrayList<>(bestMoves.keySet()).get(3);
+                        bestMoves.remove(key);
+                    }
                 }
             }
         }
-        return null;
+        return bestMoves;
     }
 }
