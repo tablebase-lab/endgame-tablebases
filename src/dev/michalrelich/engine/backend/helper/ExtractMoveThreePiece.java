@@ -6,9 +6,11 @@ import dev.michalrelich.engine.frontend.Piece;
 public class ExtractMoveThreePiece {
 
     public static String extractMove(int[] originalPos, int[] movePos) {
-        for (int i = 0; i <= originalPos.length; i++) {
-            for (int j = 0; j <= movePos.length; j++) {
-                if (originalPos[i] != movePos[j]) {
+        for (int i = 0; i < originalPos.length; i++) {
+            if (Constants.skipNonPositionIndex(i)) continue;
+            for (int j = 0; j < movePos.length; j++) {
+                if (Constants.skipNonPositionIndex(i)) continue;
+                if (originalPos[i] != movePos[j] && i == j) {
                     return moveFromPos(movePos[j] / 100, originalPos[Constants.TURN_INDEX] == 1,
                             movePos[j] % 100);
                 }
@@ -32,6 +34,7 @@ public class ExtractMoveThreePiece {
         Piece piece = new Piece(type, isWhite ? Piece.PieceColor.WHITE : Piece.PieceColor.BLACK);
 
         int posNumber = (pos / Constants.BOARD_LENGTH) + 1;
-        return piece.toString() + posNumber;
+        char posLetter = (char) ('a' + pos % Constants.BOARD_LENGTH);
+        return piece.toString() + posLetter + posNumber;
     }
 }

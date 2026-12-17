@@ -9,6 +9,13 @@ public class FrontendMain {
 //        App app = new App();
 //        app.launch();
 
-        System.out.println(ThreePieceEGTBOutput.threeBestMoves("8/8/8/8/k7/3KQ3/8/8 w - - 0 1"));
+//        int[] arr = {1,8,19,24,1,120};
+//        int[] pos = {2,8,18,24,1,120};
+//
+//        String move = ExtractMoveThreePiece.extractMove(arr, pos);
+//
+//        System.out.println(move);
+
+        ThreePieceEGTBOutput.threeBestMoves("8/8/8/8/k7/3KQ3/8/8 w - - 0 1");
     }
 }

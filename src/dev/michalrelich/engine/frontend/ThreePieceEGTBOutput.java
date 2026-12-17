@@ -8,6 +8,8 @@ import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
 
 import java.util.*;
 
+import static dev.michalrelich.engine.backend.Constants.*;
+
 public class ThreePieceEGTBOutput {
 
     public static String result(String FEN) {
@@ -19,7 +21,7 @@ public class ThreePieceEGTBOutput {
             return "Draw";
         }
 
-        return switch (arr[Constants.TURN_INDEX]) {
+        return switch (arr[TURN_INDEX]) {
             case 1 -> "Win in ";
             case 2 -> "Loss in ";
             default -> throw new RuntimeException();
@@ -38,36 +40,70 @@ public class ThreePieceEGTBOutput {
         throw new RuntimeException();
     }
 
+    // doesn't work for checkmates in one
     public static Map<String, Integer> threeBestMoves(String FEN) {
+        record MoveDTM(String move, int result) implements Comparable<MoveDTM> {
+
+            @Override
+            public int compareTo(MoveDTM o) {
+                if (o.result == this.result) return 0;
+
+                if (move.charAt(0) >= 'A' && move.charAt(0) <= 'Z') { // white moved
+
+                    if (this.result == 0) {
+                        return Integer.compare(0, o.result);
+                    } else if (this.result > 0) {
+                        if (o.result > 0) return Integer.compare(o.result, this.result);
+                        return 1; // o.result <= 0
+                    } else {
+                        if (o.result >= 0) return -1;
+                        return Integer.compare(o.result, this.result);
+                    }
+
+                } else if (move.charAt(0) >= 'a' && move.charAt(0) <= 'z') { // black moved
+                    if (this.result == 0) {
+                        return Integer.compare(o.result, 0);
+                    } else if (this.result < 0) {
+                        if (o.result < 0) return Integer.compare(this.result, o.result);
+                        return 1; // o.result >= 0
+                    } else {
+                        if (o.result <= 0) return -1;
+                        return Integer.compare(this.result, o.result);
+                    }
+                }
+
+                return 0;
+            }
+        }
+
         int[] arr = FENConversion.toIntArr(FEN);
 
         int[][] moves = MoveGenerator.generateMoves(arr);
-        LinkedHashMap<String, Integer> bestMoves = new LinkedHashMap<>();
+        List<MoveDTM> movesList = new ArrayList<>();
 
-        int sideMultiplier = arr[Constants.TURN_INDEX] == 1 ? 1 : -1;
-
-        int bestResult = -1000 * sideMultiplier; // arbitrary number
-        for (int i = 0; i < moves.length; i++) {
-            int[] position = moves[i];
+        for (int[] position : moves) {
             if (position[0] == 0) break;
-            if (arr[Constants.TURN_INDEX] == 1) {
 
-                if (Constants.skipNonPositionIndex(i)) continue;
+            int pieceInt = position[Constants.DELIMITER_INDEX + 1] / 100;
+            int result = ThreePieceTablebaseLookup.retrieveResultByPosition(position, pieceInt, false);
 
-                int pieceInt = position[Constants.DELIMITER_INDEX + 1] / 100;
-                int result = ThreePieceTablebaseLookup.retrieveResultByPosition(position, pieceInt, false);
-
-                if (result >= bestResult) {
-
-                    bestMoves.putFirst(ExtractMoveThreePiece.extractMove(arr, position), result);
-
-                    if (bestMoves.size() >= 4) {
-                        String key = new ArrayList<>(bestMoves.keySet()).get(3);
-                        bestMoves.remove(key);
-                    }
+            if (result != 0) {
+                if ((arr[TURN_INDEX] == WHITE_TURN && result > 0) || arr[TURN_INDEX] == BLACK_TURN && result < 0) {
+                    result += 1; // always odd plies to mate, if even plies we do not need to add anything
                 }
             }
+
+            String move = ExtractMoveThreePiece.extractMove(arr, position);
+            movesList.addFirst(new MoveDTM(move, result));
+
         }
-        return bestMoves;
+
+        movesList.sort(Comparator.reverseOrder());
+
+
+
+        System.out.println(movesList);
+
+        return null;
     }
 }
