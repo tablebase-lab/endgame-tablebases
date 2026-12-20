@@ -12,6 +12,42 @@ import static dev.michalrelich.engine.backend.Constants.*;
 
 public class ThreePieceEGTBOutput {
 
+
+    // the sorting is expected for only moves by the same color (so no color mix-up)
+    public record MoveDTM(String move, int result) implements Comparable<MoveDTM> {
+
+        @Override
+        public int compareTo(MoveDTM o) {
+            if (o.result == this.result) return 0;
+
+            if (move.charAt(0) >= 'A' && move.charAt(0) <= 'Z') { // white moved
+
+                if (this.result == 0) {
+                    return Integer.compare(0, o.result);
+                } else if (this.result > 0) {
+                    if (o.result > 0) return Integer.compare(o.result, this.result);
+                    return 1; // o.result <= 0
+                } else {
+                    if (o.result >= 0) return -1;
+                    return Integer.compare(o.result, this.result);
+                }
+
+            } else if (move.charAt(0) >= 'a' && move.charAt(0) <= 'z') { // black moved
+                if (this.result == 0) {
+                    return Integer.compare(o.result, 0);
+                } else if (this.result < 0) {
+                    if (o.result < 0) return Integer.compare(this.result, o.result);
+                    return 1; // o.result >= 0
+                } else {
+                    if (o.result <= 0) return -1;
+                    return Integer.compare(this.result, o.result);
+                }
+            }
+
+            return 0;
+        }
+    }
+
     public static String result(String FEN) {
         int[] arr = FENConversion.toIntArr(FEN);
         int result = ThreePieceTablebaseLookup.retrieveResultByPosition(arr,
@@ -42,39 +78,6 @@ public class ThreePieceEGTBOutput {
 
     // doesn't work for checkmates in one
     public static Map<String, Integer> threeBestMoves(String FEN) {
-        record MoveDTM(String move, int result) implements Comparable<MoveDTM> {
-
-            @Override
-            public int compareTo(MoveDTM o) {
-                if (o.result == this.result) return 0;
-
-                if (move.charAt(0) >= 'A' && move.charAt(0) <= 'Z') { // white moved
-
-                    if (this.result == 0) {
-                        return Integer.compare(0, o.result);
-                    } else if (this.result > 0) {
-                        if (o.result > 0) return Integer.compare(o.result, this.result);
-                        return 1; // o.result <= 0
-                    } else {
-                        if (o.result >= 0) return -1;
-                        return Integer.compare(o.result, this.result);
-                    }
-
-                } else if (move.charAt(0) >= 'a' && move.charAt(0) <= 'z') { // black moved
-                    if (this.result == 0) {
-                        return Integer.compare(o.result, 0);
-                    } else if (this.result < 0) {
-                        if (o.result < 0) return Integer.compare(this.result, o.result);
-                        return 1; // o.result >= 0
-                    } else {
-                        if (o.result <= 0) return -1;
-                        return Integer.compare(this.result, o.result);
-                    }
-                }
-
-                return 0;
-            }
-        }
 
         int[] arr = FENConversion.toIntArr(FEN);
 
