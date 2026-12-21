@@ -35,6 +35,6 @@ public class ExtractMoveThreePiece {
 
         int posNumber = (pos / Constants.BOARD_LENGTH) + 1;
         char posLetter = (char) ('a' + pos % Constants.BOARD_LENGTH);
-        return piece.toString() + posLetter + posNumber;
+        return piece.toString().toUpperCase() + posLetter + posNumber;
     }
 }

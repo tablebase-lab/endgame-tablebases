@@ -60,10 +60,14 @@ public class ThreePieceTablebaseLookup {
         return -1;
     }
 
-    public static int retrieveResultByPosition(int[] position, int pieceInt, boolean usePreComputedIndices) {
+    public static int retrieveResultByPosition(int[] original, int pieceInt, boolean usePreComputedIndices) {
         if (pieceInt == 3 || pieceInt == 4) return 0;
 
-        if (position[Constants.DELIMITER_INDEX] == 0) { // turns black-piece endgames (KKP etc.) to white-piece (KPK etc.)
+        int[] position = Arrays.copyOf(original, original.length);
+
+        boolean flipEndgames = position[Constants.DELIMITER_INDEX] == 0;
+
+        if (flipEndgames) { // turns black-piece endgames (KKP etc.) to white-piece (KPK etc.)
             Helpers.flipPositionColors(position);
         }
 
@@ -72,8 +76,10 @@ public class ThreePieceTablebaseLookup {
         int index = usePreComputedIndices ? retrievePrecomputedIndexByPosition(flipped, pieceInt)
                 : retrieveIndexByPosition(flipped, pieceInt);
 
-        return ThreePieceAlgorithm.retrieveResultByIndex(index,
+        int result = ThreePieceAlgorithm.retrieveResultByIndex(index,
                 Objects.requireNonNull(ThreePieceAlgorithm.assignMBB(pieceInt)));
+
+        return flipEndgames ? result * -1 : result;
     }
 
     public static int retrieveResultByFen(String FEN) {

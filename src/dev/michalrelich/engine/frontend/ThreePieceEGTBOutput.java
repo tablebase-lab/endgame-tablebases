@@ -1,12 +1,16 @@
 package dev.michalrelich.engine.frontend;
 
 import dev.michalrelich.engine.backend.Constants;
+import dev.michalrelich.engine.backend.helper.Check;
 import dev.michalrelich.engine.backend.helper.ExtractMoveThreePiece;
 import dev.michalrelich.engine.backend.move.MoveGenerator;
 import dev.michalrelich.engine.boardconversions.FENConversion;
+import dev.michalrelich.tablebase.three_piece.ThreePieceAlgorithm;
 import dev.michalrelich.tablebase.three_piece.ThreePieceTablebaseLookup;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 import static dev.michalrelich.engine.backend.Constants.*;
 
@@ -14,13 +18,13 @@ public class ThreePieceEGTBOutput {
 
 
     // the sorting is expected for only moves by the same color (so no color mix-up)
-    public record MoveDTM(String move, int result) implements Comparable<MoveDTM> {
+    public record MoveDTM(String move, int result, Piece.PieceColor pieceColor) implements Comparable<MoveDTM> {
 
         @Override
         public int compareTo(MoveDTM o) {
             if (o.result == this.result) return 0;
 
-            if (move.charAt(0) >= 'A' && move.charAt(0) <= 'Z') { // white moved
+            if (pieceColor == Piece.PieceColor.WHITE) { // white moved
 
                 if (this.result == 0) {
                     return Integer.compare(0, o.result);
@@ -32,7 +36,7 @@ public class ThreePieceEGTBOutput {
                     return Integer.compare(o.result, this.result);
                 }
 
-            } else if (move.charAt(0) >= 'a' && move.charAt(0) <= 'z') { // black moved
+            } else { // black moved
                 if (this.result == 0) {
                     return Integer.compare(o.result, 0);
                 } else if (this.result < 0) {
@@ -43,8 +47,6 @@ public class ThreePieceEGTBOutput {
                     return Integer.compare(this.result, o.result);
                 }
             }
-
-            return 0;
         }
     }
 
@@ -76,8 +78,8 @@ public class ThreePieceEGTBOutput {
         throw new RuntimeException();
     }
 
-    // doesn't work for checkmates in one
-    public static Map<String, Integer> threeBestMoves(String FEN) {
+    // output
+    public static List<MoveDTM> bestMoves(String FEN) {
 
         int[] arr = FENConversion.toIntArr(FEN);
 
@@ -86,27 +88,56 @@ public class ThreePieceEGTBOutput {
 
         for (int[] position : moves) {
             if (position[0] == 0) break;
+            String move = ExtractMoveThreePiece.extractMove(arr, position);
+            Piece.PieceColor color = arr[TURN_INDEX] == WHITE_TURN ? Piece.PieceColor.WHITE : Piece.PieceColor.BLACK;
+
+            if (position.length == 5) {
+                assert move != null;
+                move = move.charAt(0) + "x" + move.substring(1);
+
+                movesList.addFirst(new MoveDTM(move, 0, color));
+                continue;
+            }
 
             int pieceInt = position[Constants.DELIMITER_INDEX + 1] / 100;
             int result = ThreePieceTablebaseLookup.retrieveResultByPosition(position, pieceInt, false);
 
             if (result != 0) {
                 if ((arr[TURN_INDEX] == WHITE_TURN && result > 0) || arr[TURN_INDEX] == BLACK_TURN && result < 0) {
-                    result += 1; // always odd plies to mate, if even plies we do not need to add anything
+                    if (result > 0) result += 1; // always odd plies to mate, if even plies we do not need to add anything
+                    else result -= 1;
+                }
+            } else { // result == 0
+                int[][] movesOfMoves = MoveGenerator.generateMoves(position); // we get 2 ply deep here
+
+                if (ThreePieceAlgorithm.isACheckmateOrStalemate(movesOfMoves) && Check.isInCheck(position) >= 1) { // runs isInCheck twice incl. in checkPosition
+                    movesList.addFirst(new MoveDTM(move + "#", arr[TURN_INDEX] == WHITE_TURN ? 1 : -1, color)); // adds mates in 1 ply (0 moves)
+                    continue;
                 }
             }
 
-            String move = ExtractMoveThreePiece.extractMove(arr, position);
-            movesList.addFirst(new MoveDTM(move, result));
-
+            String check = Check.isInCheck(position) >= 1 ? "+" : "";
+            movesList.addFirst(new MoveDTM(move + check, result, color));
         }
 
         movesList.sort(Comparator.reverseOrder());
 
+        return movesList;
+    }
 
+    // just need to finish this
+    public static List<String> threeBestMoves(String FEN) {
+        List<MoveDTM> moves = bestMoves(FEN);
+        moves = moves.subList(0, Math.min(3, moves.size()));
 
-        System.out.println(movesList);
+        List<String> output = new ArrayList<>();
+        for (MoveDTM move : moves) {
+            String result = "";
+            if (move.result != 0) result = "#" + result;
+            String s = move.move + " " + move.result;
+            output.add(s);
+        }
 
-        return null;
+        return output;
     }
 }
