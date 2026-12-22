@@ -10,9 +10,10 @@ public class ExtractMoveThreePiece {
             if (Constants.skipNonPositionIndex(i)) continue;
             for (int j = 0; j < movePos.length; j++) {
                 if (Constants.skipNonPositionIndex(i)) continue;
+
                 if (originalPos[i] != movePos[j] && i == j) {
-                    return moveFromPos(movePos[j] / 100, originalPos[Constants.TURN_INDEX] == 1,
-                            movePos[j] % 100);
+                    return moveToPos(originalPos[i] / 100, movePos[j] / 100,
+                            originalPos[Constants.TURN_INDEX] == 1, movePos[j] % 100);
                 }
             }
         }
@@ -20,8 +21,8 @@ public class ExtractMoveThreePiece {
         return null;
     }
 
-    public static String moveFromPos(int pieceInt, boolean isWhite, int pos) {
-        Piece.PieceType type = switch (pieceInt) {
+    public static String moveToPos(int originalPieceInt, int newPieceInt, boolean isWhite, int pos) {
+        Piece.PieceType type = switch (newPieceInt) {
             case 0 -> Piece.PieceType.KING;
             case 1 -> Piece.PieceType.QUEEN;
             case 2 -> Piece.PieceType.ROOK;
@@ -35,6 +36,11 @@ public class ExtractMoveThreePiece {
 
         int posNumber = (pos / Constants.BOARD_LENGTH) + 1;
         char posLetter = (char) ('a' + pos % Constants.BOARD_LENGTH);
+
+        if (originalPieceInt != newPieceInt) {
+            return "" + posLetter + posNumber + "=" + piece.toString().toUpperCase();
+        }
+
         return piece.toString().toUpperCase() + posLetter + posNumber;
     }
 }

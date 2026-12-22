@@ -16,7 +16,6 @@ import static dev.michalrelich.engine.backend.Constants.*;
 
 public class ThreePieceEGTBOutput {
 
-
     // the sorting is expected for only moves by the same color (so no color mix-up)
     public record MoveDTM(String move, int result, Piece.PieceColor pieceColor) implements Comparable<MoveDTM> {
 
@@ -79,7 +78,7 @@ public class ThreePieceEGTBOutput {
     }
 
     // output
-    public static List<MoveDTM> bestMoves(String FEN) {
+    private static List<MoveDTM> bestMoves(String FEN) {
 
         int[] arr = FENConversion.toIntArr(FEN);
 
@@ -125,19 +124,37 @@ public class ThreePieceEGTBOutput {
         return movesList;
     }
 
-    // just need to finish this
     public static List<String> threeBestMoves(String FEN) {
         List<MoveDTM> moves = bestMoves(FEN);
         moves = moves.subList(0, Math.min(3, moves.size()));
 
         List<String> output = new ArrayList<>();
+
+        String turn = FEN.split(" ")[1];
+
         for (MoveDTM move : moves) {
-            String result = "";
-            if (move.result != 0) result = "#" + result;
-            String s = move.move + " " + move.result;
+            String fullResult = getString(move, turn);
+
+            String s = move.move + " " + fullResult;
             output.add(s);
         }
 
         return output;
+    }
+
+    private static String getString(MoveDTM move, String turn) {
+        String fullResult = "";
+        int result = Math.abs(move.result);
+        if (move.move.contains("#")) fullResult = "Checkmate";
+        else if (move.result > 0) {
+            if (turn.equals("w")) fullResult = "Win in " + result;
+            else fullResult = "Loss in " + result;
+        } else if (move.result < 0) {
+            if (turn.equals("b")) fullResult = "Win in " + result;
+            else fullResult = "Loss in " + result;
+        } else {
+            fullResult = "Draw";
+        }
+        return fullResult;
     }
 }
