@@ -58,11 +58,13 @@ public class ThreePieceEGTBOutput {
             return "Draw";
         }
 
+
+        String move = Math.abs(result) == 1 ? " move" : " moves";
         return switch (arr[TURN_INDEX]) {
             case 1 -> "Win in ";
             case 2 -> "Loss in ";
             default -> throw new RuntimeException();
-        } + result + " moves";
+        } + Math.abs(result) + move;
     }
 
     public static String sideToMove(String FEN) {
@@ -124,9 +126,9 @@ public class ThreePieceEGTBOutput {
         return movesList;
     }
 
-    public static List<String> threeBestMoves(String FEN) {
+    public static List<String> threeMoves(String FEN, boolean best) {
         List<MoveDTM> moves = bestMoves(FEN);
-        moves = moves.subList(0, Math.min(3, moves.size()));
+        moves = best ? moves.subList(0, Math.min(3, moves.size())) : moves.subList(Math.max(0, moves.size() - 3), moves.size());
 
         List<String> output = new ArrayList<>();
 
